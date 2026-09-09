@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Neon Calculator</title>
+    <style>
+        :root {
+            --neon-color: #0ff;
+            --dark-bg: #1a1a1a;
+            --calc-bg: #2d2d2d;
+            --button-bg: #333;
+            --button-hover: #444;
+            --error-color: #ff5555;
+            --success-color: #55ff55;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(0, 255, 255, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 255, 255, 0.1) 0%, transparent 20%);
+        }
+
+        .calculator {
+            background-color: var(--calc-bg);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.4);
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .calculator::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            z-index: -1;
+            background: linear-gradient(45deg, #0ff, #f0f, #0ff, #0f0, #ff0, #0ff);
+            background-size: 400%;
+            border-radius: 16px;
+            animation: glowing-border 20s linear infinite;
+            opacity: 0.7;
+        }
+
+        @keyframes glowing-border {
+            0% { background-position: 0 0; }
+            50% { background-position: 400% 0; }
+            100% { background-position: 0 0; }
+        }
+
+        #display {
+            width: 100%;
+            height: 70px;
+            margin-bottom: 20px;
+            padding: 15px;
+            font-size: 28px;
+            text-align: right;
+            background-color: var(--dark-bg);
+            color: var(--neon-color);
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3) inset;
+            outline: none;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s ease;
+        }
+
+        #display:focus {
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5) inset;
+        }
+
+        .calculator-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 18px 5px;
+            font-size: 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background-color: var(--button-bg);
+            color: white;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+            font-weight: 500;
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: 0.5s;
+        }
+
+        .btn:hover {
+            background-color: var(--button-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .operator {
+            background-color: #0066cc;
+            color: white;
+        }
+
+        .function {
+            background-color: #9933cc;
+        }
+
+        .equals {
+            background-color: #00cc66;
+            grid-column: span 2;
+        }
+
+        .clear {
+            background-color: #cc3300;
+        }
+
+        .memory-btn {
+            background-color: #ff9933;
+        }
+
+        .scientific {
+            background-color: #3399cc;
+        }
+
+        .history-btn {
+            background-color: #669900;
+        }
+
+        .theme-toggle {
+            background-color: #666;
+            margin-top: 15px;
+            padding: 10px;
+            width: 100%;
+        }
+
+        .history-panel {
+            position: absolute;
+            top: 0;
+            right: -400px;
+            width: 380px;
+            height: 100%;
+            background-color: var(--calc-bg);
+            padding: 20px;
+            transition: right 0.3s ease;
+            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.5);
+            border-left: 1px solid rgba(0, 255, 255, 0.3);
+            z-index: 10;
+        }
+
+        .history-panel.show {
+            right: 0;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            padding: 8px;
+            margin-bottom: 8px;
+            background-color: rgba(0, 0, 0, 0.2);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .history-item:hover {
+            background-color: rgba(0, 255, 255, 0.1);
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 5;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        .error {
+            animation: error-shake 0.5s;
+            color: var(--error-color) !important;
+        }
+
+        .success {
+            color: var(--success-color) !important;
+        }
+
+        @keyframes error-shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+
+        .memory-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: var(--neon-color);
+            font-size: 12px;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="calculator-info">
+            <div id="mode-display">DEG</div>
+            <div id="memory-indicator"></div>
+        </div>
+        <input type="text" id="display" readonly>
+        <div class="buttons-grid">
+            <button class="btn clear" onclick="clearDisplay()">C</button>
+            <button class="btn function" onclick="toggleSign()">±</button>
+            <button class="btn function" onclick="percentage()">%</button>
+            <button class="btn operator" onclick="appendToDisplay('/')">÷</button>
+            <button class="btn history-btn" onclick="toggleHistory()">H</button>
+
+            <button class="btn" onclick="appendToDisplay('7')">7</button>
+            <button class="btn" onclick="appendToDisplay('8')">8</button>
+            <button class="btn" onclick="appendToDisplay('9')">9</button>
+            <button class="btn operator" onclick="appendToDisplay('*')">×</button>
+            <button class="btn scientific" onclick="appendFunction('Math.sin(')">sin</button>
+
+            <button class="btn" onclick="appendToDisplay('4')">4</button>
+            <button class="btn" onclick="appendToDisplay('5')">5</button>
+            <button class="btn" onclick="appendToDisplay('6')">6</button>
+            <button class="btn operator" onclick="appendToDisplay('-')">−</button>
+            <button class="btn scientific" onclick="appendFunction('Math.cos(')">cos</button>
+
+            <button class="btn" onclick="appendToDisplay('1')">1</button>
+            <button class="btn" onclick="appendToDisplay('2')">2</button>
+            <button class="btn" onclick="appendToDisplay('3')">3</button>
+            <button class="btn operator" onclick="appendToDisplay('+')">+</button>
+            <button class="btn scientific" onclick="appendFunction('Math.tan(')">tan</button>
+
+            <button class="btn" onclick="appendToDisplay('0')">0</button>
+            <button class="btn" onclick="appendToDisplay('.')">.</button>
+            <button class="btn function" onclick="backspace()">⌫</button>
+            <button class="btn equals" onclick="calculate()">=</button>
+            <button class="btn scientific" onclick="appendFunction('Math.sqrt(')">√</button>
+
+            <button class="btn memory-btn" onclick="memoryRecall()">MR</button>
+            <button class="btn memory-btn" onclick="memoryClear()">MC</button>
+            <button class="btn memory-btn" onclick="memoryAdd()">M+</button>
+            <button class="btn memory-btn" onclick="memorySubtract()">M-</button>
+            <button class="btn scientific" onclick="appendFunction('Math.log(')">log</button>
+        </div>
+
+        <button class="btn theme-toggle" onclick="toggleTheme()">Toggle Theme</button>
+    </div>
+
+    <div class="history-panel" id="history-panel">
+        <div class="history-header">
+            <h3>Calculation History</h3>
+            <button class="btn" onclick="clearHistory()">Clear</button>
+        </div>
+        <div class="history-list" id="history-list"></div>
+    </div>
+
+    <div class="overlay" id="overlay" onclick="toggleHistory()"></div>
+
+    <script>
+        let currentValue = '';
+        let memory = 0;
+        let isDarkMode = true;
+        let history = [];
+        let isDegree = true;
+
+        // Initialize calculator
+        function initCalculator() {
+            updateMemoryIndicator();
+            loadHistory();
+        }
+
+        // Basic calculator functions
+        function appendToDisplay(value) {
+            const display = document.getElementById('display');
+            display.value += value;
+            display.classList.remove('error', 'success');
+        }
+
+        function appendFunction(func) {
+            const display = document.getElementById('display');
+            if (display.value.endsWith(')') || (!isNaN(display.value[display.value.length - 1]) && display.value.length > 0)) {
+                display.value += '*';
+            }
+            display.value += func;
+            display.classList.remove('error', 'success');
+        }
+
+        function clearDisplay() {
+            document.getElementById('display').value = '';
+            document.getElementById('display').classList.remove('error', 'success');
+        }
+
+        function backspace() {
+            const display = document.getElementById('display');
+            display.value = display.value.slice(0, -1);
+            display.classList.remove('error', 'success');
+        }
+
+        function calculate() {
+            const display = document.getElementById('display');
+            try {
+                let expression = display.value;
+
+                // Replace visual operators with JavaScript operators
+                expression = expression.replace(/×/g, '*')
+                                       .replace(/÷/g, '/')
+                                       .replace(/\^/g, '**')
+                                       .replace(/π/g, Math.PI)
+                                       .replace(/e/g, Math.E);
+
+                // Handle percentage
+                expression = expression.replace(/(\d+)%/g, '($1/100)');
+
+                // Evaluate the expression
+                let result = eval(expression);
+
+                // Round to 10 decimal places to avoid floating point precision issues
+                result = Math.round(result * 10000000000) / 10000000000;
+
+                // Add to history
+                addToHistory(expression, result);
+
+                // Display result
+                display.value = result;
+                display.classList.remove('error');
+                display.classList.add('success');
+            } catch (error) {
+                display.value = 'Error';
+                display.classList.remove('success');
+                display.classList.add('error');
+                setTimeout(() => {
+                    display.classList.remove('error');
+                    clearDisplay();
+                }, 1000);
+            }
+        }
+
+        // Advanced functions
+        function toggleSign() {
+            const display = document.getElementById('display');
+            if (display.value.startsWith('-')) {
+                display.value = display.value.substring(1);
+            } else if (display.value !== '') {
+                display.value = '-' + display.value;
+            }
+        }
+
+        function percentage() {
+            const display = document.getElementById('display');
+            try {
+                let value = eval(display.value);
+                display.value = value / 100;
+            } catch (error) {
+                display.value = 'Error';
+                display.classList.add('error');
+                setTimeout(clearDisplay, 1000);
+            }
+        }
+
+        // Memory functions
+        function memoryAdd() {
+            try {
+                const value = eval(document.getElementById('display').value);
+                memory += value;
+                updateMemoryIndicator();
+                flashDisplay('M+');
+            } catch (error) {
+                showError();
+            }
+        }
+
+        function memorySubtract() {
+            try {
+                const value = eval(document.getElementById('display').value);
+                memory -= value;
+                updateMemoryIndicator();
+                flashDisplay('M-');
+            } catch (error) {
+                showError();
+            }
+        }
+
+        function memoryClear() {
+            memory = 0;
+            updateMemoryIndicator();
+            flashDisplay('MC');
+        }
+
+        function memoryRecall() {
+            document.getElementById('display').value = memory;
+        }
+
+        function updateMemoryIndicator() {
+            const indicator = document.getElementById('memory-indicator');
+            indicator.textContent = memory !== 0 ? 'M' : '';
+        }
+
+        // History functions
+        function toggleHistory() {
+            const historyPanel = document.getElementById('history-panel');
+            const overlay = document.getElementById('overlay');
+            historyPanel.classList.toggle('show');
+            overlay.classList.toggle('show');
+            if (historyPanel.classList.contains('show')) {
+                renderHistory();
+            }
+        }
+
+        function addToHistory(expression, result) {
+            history.unshift({
+                expression,
+                result,
+                timestamp: new Date()
+            });
+            if (history.length > 50) history.pop(); // Limit history to 50 items
+            saveHistory();
+        }
+
+        function renderHistory() {
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = '';
+            history.forEach((item, index) => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                historyItem.innerHTML = `
+                    <div>${item.expression} = ${item.result}</div>
+                    <small>${new Date(item.timestamp).toLocaleString()}</small>
+                `;
+                historyItem.onclick = () => {
+                    document.getElementById('display').value = item.result;
+                    toggleHistory();
+                };
+                historyList.appendChild(historyItem);
+            });
+        }
+
+        function clearHistory() {
+            history = [];
+            saveHistory();
+            renderHistory();
+        }
+
+        function saveHistory() {
+            localStorage.setItem('calculatorHistory', JSON.stringify(history));
+        }
+
+        function loadHistory() {
+            const savedHistory = localStorage.getItem('calculatorHistory');
+            if (savedHistory) {
+                history = JSON.parse(savedHistory);
+            }
+        }
+
+        // Theme functions
+        function toggleTheme() {
+            const root = document.documentElement;
+            isDarkMode = !isDarkMode;
+
+            if (isDarkMode) {
+                root.style.setProperty('--neon-color', '#0ff');
+                root.style.setProperty('--dark-bg', '#1a1a1a');
+                root.style.setProperty('--calc-bg', '#2d2d2d');
+                root.style.setProperty('--button-bg', '#333');
+                root.style.setProperty('--button-hover', '#444');
+            } else {
+                root.style.setProperty('--neon-color', '#0077cc');
+                root.style.setProperty('--dark-bg', '#f0f0f0');
+                root.style.setProperty('--calc-bg', '#ffffff');
+                root.style.setProperty('--button-bg', '#e0e0e0');
+                root.style.setProperty('--button-hover', '#d0d0d0');
+            }
+        }
+
+        // Helper functions
+        function flashDisplay(message) {
+            const display = document.getElementById('display');
+            const original = display.value;
+            display.value = message;
+            setTimeout(() => {
+                display.value = original;
+            }, 500);
+        }
+
+        function showError() {
+            const display = document.getElementById('display');
+            display.value = 'Error';
+            display.classList.add('error');
+            setTimeout(clearDisplay, 1000);
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', initCalculator);
+
+        // Keyboard support
+        document.addEventListener('keydown', function(event) {
+            if (event.key >= '0' && event.key <= '9' || event.key === '.') {
+                appendToDisplay(event.key);
+            } else if (event.key === '+' || event.key === '-' || event.key === '*' || event.key === '/') {
+                appendToDisplay(event.key);
+            } else if (event.key === 'Enter' || event.key === '=') {
+                calculate();
+            } else if (event.key === 'Escape') {
+                clearDisplay();
+            } else if (event.key === 'Backspace') {
+                backspace();
+            } else if (event.key === '%') {
+                percentage();
+            }
+        });
+    </script>
+</body>
+</html>

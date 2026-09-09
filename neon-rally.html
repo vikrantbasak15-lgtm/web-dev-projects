@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Neon Rally — Ping Pong</title>
+  <style>
+    :root { --ink:#eaf7ff; --muted:#8ba7bb; --cyan:#36efff; --pink:#ff4ecb; --glass:rgba(8,20,40,.67); }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100svh; display:grid; place-items:center; overflow-x:hidden; overflow-y:auto; color:var(--ink); font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:#030812; }
+    body::before { content:""; position:fixed; inset:-30%; background:radial-gradient(circle at 20% 25%,#123c61 0,transparent 21%),radial-gradient(circle at 78% 78%,#4b164b 0,transparent 24%),linear-gradient(135deg,#050a18,#080d22 50%,#070617); filter:saturate(130%); animation:drift 14s ease-in-out infinite alternate; }
+    @keyframes drift { to { transform:scale(1.14) rotate(4deg); } }
+    .app { width:min(100%,1180px); min-height:100svh; padding:clamp(14px,3vw,32px); display:flex; flex-direction:column; gap:15px; position:relative; z-index:1; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+    .brand { font-weight:900; letter-spacing:.14em; font-size:clamp(.85rem,2vw,1.05rem); text-transform:uppercase; white-space:nowrap; }
+    .brand span { color:var(--cyan); text-shadow:0 0 15px var(--cyan); }
+    .controls { display:flex; gap:9px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+    button,select { font:inherit; color:var(--ink); border:1px solid rgba(160,220,255,.22); background:rgba(13,29,55,.76); border-radius:10px; padding:9px 12px; cursor:pointer; transition:.18s ease; }
+    button:hover,select:hover { transform:translateY(-1px); border-color:var(--cyan); box-shadow:0 0 17px rgba(54,239,255,.24); }
+    button:focus-visible,select:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+    .sound { width:42px; padding-inline:0; }
+    .game-shell { flex:1; min-height:0; position:relative; border:1px solid rgba(112,207,255,.25); border-radius:24px; overflow:hidden; box-shadow:0 24px 80px rgba(0,0,0,.45),inset 0 0 40px rgba(38,196,255,.08); background:#061125; }
+    canvas { display:block; width:100%; height:100%; min-height:430px; touch-action:none; }
+    .hud { pointer-events:none; position:absolute; inset:0; display:flex; justify-content:space-between; padding:clamp(18px,4vw,40px); }
+    .player { text-align:center; min-width:92px; }
+    .tag { color:var(--muted); font-size:.65rem; letter-spacing:.17em; font-weight:800; text-transform:uppercase; }
+    .score { font-size:clamp(3rem,9vw,6.6rem); line-height:.9; font-weight:900; font-variant-numeric:tabular-nums; text-shadow:0 0 28px currentColor; }
+    .player:first-child .score { color:var(--cyan); } .player:last-child .score { color:var(--pink); }
+    .center-info { position:absolute; top:18px; left:50%; transform:translateX(-50%); text-align:center; color:var(--muted); font-size:.7rem; letter-spacing:.11em; text-transform:uppercase; font-weight:800; white-space:nowrap; }
+    .overlay { position:absolute; inset:0; display:grid; place-items:center; background:linear-gradient(rgba(1,7,18,.35),rgba(1,7,18,.76)); transition:opacity .25s; }
+    .overlay.hidden { opacity:0; pointer-events:none; }
+    .card { width:min(91%,440px); text-align:center; padding:30px; border-radius:20px; background:var(--glass); border:1px solid rgba(159,220,255,.28); box-shadow:0 18px 70px rgba(0,0,0,.44); backdrop-filter:blur(16px); }
+    .eyebrow { margin:0 0 7px; color:var(--cyan); font-weight:900; letter-spacing:.2em; font-size:.68rem; text-transform:uppercase; }
+    h1 { font-size:clamp(2.1rem,7vw,3.8rem); margin:0; line-height:.93; letter-spacing:-.06em; }
+    .card p { color:#b6cad8; line-height:1.55; margin:18px auto 24px; max-width:31ch; }
+    .play { color:#061222; border:0; border-radius:12px; padding:13px 22px; font-weight:900; background:linear-gradient(110deg,var(--cyan),#8effe7); box-shadow:0 0 26px rgba(54,239,255,.34); }
+    .play:hover { border:0; box-shadow:0 0 34px rgba(54,239,255,.55); }
+    .legend { display:flex; justify-content:center; gap:16px; margin-top:17px; color:var(--muted); font-size:.72rem; }
+    .key { display:inline-grid; place-items:center; width:22px; height:19px; margin-right:4px; border:1px solid rgba(177,221,241,.4); border-radius:4px; font-size:.58rem; color:#fff; }
+    footer { color:#7894a7; display:flex; justify-content:space-between; font-size:.72rem; letter-spacing:.03em; }
+    .mobile-hint { position:absolute; bottom:18px; left:50%; transform:translateX(-50%); color:#a7c7d9; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; opacity:.72; }
+    .hub { display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:12px; }
+    .hub-card { min-height:135px; padding:18px; border:1px solid rgba(141,223,255,.17); border-radius:16px; background:rgba(7,18,38,.62); box-shadow:inset 0 1px rgba(255,255,255,.04); }
+    .hub-card h2 { margin:0 0 8px; font-size:.78rem; color:var(--cyan); text-transform:uppercase; letter-spacing:.13em; }
+    .hub-card p { margin:0; color:#9bb6c8; font-size:.78rem; line-height:1.5; }
+    .mode-grid { display:flex; gap:7px; flex-wrap:wrap; margin-top:12px; }
+    .mode-grid button { font-size:.7rem; padding:7px 9px; }
+    .metric { display:flex; align-items:baseline; gap:7px; margin-top:11px; }.metric strong{font-size:1.5rem;color:#fff}.metric span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+    .settings { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }.settings label{font-size:.65rem;color:#8da6b7;text-transform:uppercase;letter-spacing:.08em}.settings input{width:100%;margin-top:4px;padding:7px;background:#0b1831;border:1px solid #24435c;color:#fff;border-radius:7px}
+    .site-intro{display:grid;grid-template-columns:1.3fr .7fr;gap:16px;align-items:stretch;padding:22px;border:1px solid rgba(101,237,255,.22);border-radius:22px;background:linear-gradient(125deg,rgba(8,39,71,.78),rgba(35,12,61,.78));overflow:hidden}.site-intro h1{font-size:clamp(2.4rem,6vw,5rem);margin:4px 0 10px}.site-intro p{max-width:55ch;color:#b4ccdb;line-height:1.6}.intro-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.intro-actions button{font-weight:800}.poster{border-radius:16px;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,#6affef 0,transparent 13%),repeating-linear-gradient(45deg,rgba(255,255,255,.1) 0 1px,transparent 1px 13px),#100b2e;box-shadow:inset 0 0 50px #ff42cc55}.poster b{font-size:clamp(2rem,5vw,4rem);line-height:.85;color:#fff;text-shadow:0 0 20px #36efff}.section-title{display:flex;justify-content:space-between;align-items:end;margin:25px 2px 10px}.section-title h2{margin:0;font-size:1rem;letter-spacing:.12em;text-transform:uppercase}.section-title span{color:var(--muted);font-size:.72rem}.feature-grid,.challenge-grid,.leaderboard{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.feature,.challenge,.rank{padding:18px;border-radius:15px;background:rgba(7,18,38,.65);border:1px solid rgba(141,223,255,.16)}.feature i{font-size:1.4rem;font-style:normal}.feature h3,.challenge h3{font-size:.9rem;margin:10px 0 6px}.feature p,.challenge p,.rank small{margin:0;color:#9bb6c8;font-size:.76rem;line-height:1.5}.challenge{background:linear-gradient(140deg,rgba(43,18,74,.77),rgba(7,27,54,.7))}.challenge button{margin-top:12px;font-size:.7rem}.rank{display:flex;gap:12px;align-items:center}.rank b{font-size:1.25rem;color:var(--cyan)}.rank div{flex:1}.rank strong{display:block;font-size:.84rem}.rank em{font-style:normal;color:#ffd66b;font-size:.76rem}.news{display:grid;grid-template-columns:1fr 1fr;gap:12px}.news article{padding:18px;border-left:3px solid var(--pink);background:rgba(7,18,38,.65)}.news h3{margin:0 0 5px;font-size:.9rem}.news p{margin:0;color:#9bb6c8;font-size:.76rem}.share{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:19px;border-radius:16px;background:linear-gradient(100deg,#0f3154,#311253)}.share h2{margin:0;font-size:1.05rem}.share p{color:#b7ccda;font-size:.78rem;margin:5px 0 0}
+    @media (max-width:760px) { .hub,.site-intro,.feature-grid,.challenge-grid,.leaderboard,.news{grid-template-columns:1fr}.app { padding:12px; } header .brand { letter-spacing:.08em; } .controls { gap:5px; } button,select { padding:7px 8px; font-size:.72rem; } .difficulty { max-width:82px; } .game-shell { border-radius:17px; } canvas { min-height:450px; } .hud { padding:19px 16px; } .center-info { top:21px; } footer { font-size:.64rem; }.poster{min-height:160px}.share{align-items:flex-start;flex-direction:column} }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">NEON <span>RALLY</span></div>
+      <div class="controls">
+        <select class="difficulty" id="mode" aria-label="Game mode"><option value="ai">vs Circuit</option><option value="local">2 Players</option><option value="endless">Endless</option><option value="timed">Time Attack</option></select>
+        <select class="difficulty" id="difficulty" aria-label="AI difficulty"><option value="0.72">Easy</option><option value="0.88" selected>Classic</option><option value="1.03">Turbo</option></select>
+        <select class="difficulty" id="theme" aria-label="Arena theme"><option value="neon">Neon</option><option value="sunset">Sunset</option><option value="ice">Ice</option></select>
+        <button class="sound" id="sound" aria-label="Toggle sound">♬</button>
+        <button id="pause">Pause</button>
+      </div>
+    </header>
+    <section class="site-intro"><div><p class="eyebrow">Welcome to the neon league</p><h1>RALLY<br>FOREVER.</h1><p>Neon Rally is a playable arcade club for fast hands, ridiculous comebacks, and the one more match feeling. Choose a mode, build your streak, and own the court.</p><div class="intro-actions"><button class="play" id="heroPlay">PLAY NOW</button><button id="jumpChallenges">TODAY'S CHALLENGES</button></div></div><div class="poster"><div><p class="eyebrow">Season 01</p><b>THE<br>GLOW<br>GAMES</b><p>Compete. Unlock. Repeat.</p></div></div></section>
+    <section class="game-shell" aria-label="Ping pong game">
+      <canvas id="game" aria-label="Game canvas"></canvas>
+      <div class="hud"><div class="player"><div class="tag" id="leftName">You</div><div class="score" id="leftScore">0</div></div><div class="center-info" id="status">First to 7 wins</div><div class="player"><div class="tag" id="rightName">Circuit</div><div class="score" id="rightScore">0</div></div></div>
+      <div class="mobile-hint">Drag left half to move • power-ups spawn during play</div>
+      <div class="overlay" id="overlay"><div class="card"><p class="eyebrow">Arcade Protocol 07</p><h1 id="title">PING PONG</h1><p id="message">Outsmart the circuit. Use <b>W / S</b>; in 2-player mode, Player 2 uses <b>↑ / ↓</b>. Drag on mobile.</p><button class="play" id="play">START RALLY</button><div class="legend"><span><i class="key">W</i><i class="key">S</i> P1</span><span><i class="key">↑</i><i class="key">↓</i> P2</span></div></div></div>
+    </section>
+    <section class="hub" aria-label="Neon Rally arcade hub">
+      <article class="hub-card"><h2>Pick your adventure</h2><p>Switch modes instantly, then launch straight into the court.</p><div class="mode-grid"><button data-mode="ai">VS Circuit</button><button data-mode="local">Couch Battle</button><button data-mode="endless">Endless</button><button data-mode="timed">60s Rush</button></div></article>
+      <article class="hub-card"><h2>Player profile</h2><p id="profileLine">Rally rookie — every return builds your legend.</p><div class="metric"><strong id="bestCard">0</strong><span>best rally</span></div><div class="metric"><strong id="winsCard">0</strong><span>victories</span></div></article>
+      <article class="hub-card"><h2>Garage & settings</h2><p>Personalize your arcade identity. Changes save in this browser.</p><div class="settings"><label>Callsign<input id="callsign" maxlength="12" placeholder="PLAYER ONE"></label><label>Win score<input id="winScore" type="number" min="3" max="21" value="7"></label></div></article>
+    </section>
+    <div class="section-title"><h2>Play your way</h2><span>Six arcade-flavored ways to rally</span></div>
+    <section class="feature-grid"><article class="feature"><i>⚡</i><h3>Turbo Circuit</h3><p>Face an adaptive AI with three skill settings and increasingly fast returns.</p></article><article class="feature"><i>🤝</i><h3>Couch Battle</h3><p>Local 2-player chaos with separate keyboard controls and instant rematches.</p></article><article class="feature"><i>♾️</i><h3>Endless Rally</h3><p>No score, no mercy—just chase your personal best until the ball escapes.</p></article><article class="feature"><i>⏱️</i><h3>60-Second Rush</h3><p>Race the clock, stack points, and aim for a legendary late-game comeback.</p></article><article class="feature"><i>🎁</i><h3>Power Drops</h3><p>Catch speed bursts and wide-paddle boosts while the court goes wild.</p></article><article class="feature"><i>🎨</i><h3>Neon Garage</h3><p>Switch court vibes, save your callsign, collect wins, and track your progress.</p></article></section>
+    <div class="section-title" id="challenges"><h2>Daily challenges</h2><span>Reset your routine. Break your limits.</span></div>
+    <section class="challenge-grid"><article class="challenge"><p class="eyebrow">Bronze quest</p><h3>Warm up the wire</h3><p>Land a rally of 5. Reward: +100 glow XP.</p><button data-mode="endless">TRY IT</button></article><article class="challenge"><p class="eyebrow">Silver quest</p><h3>Beat the clock</h3><p>Win a Time Attack match before the final five seconds.</p><button data-mode="timed">START RUSH</button></article><article class="challenge"><p class="eyebrow">Gold quest</p><h3>Double trouble</h3><p>Win a Couch Battle match against a real-life rival.</p><button data-mode="local">CHALLENGE A FRIEND</button></article></section>
+    <div class="section-title"><h2>Hall of glow</h2><span>Local legends, updated as you play</span></div>
+    <section class="leaderboard"><article class="rank"><b>#1</b><div><strong id="leaderName">YOU</strong><small>Best rally hunter</small></div><em id="leaderScore">0 pts</em></article><article class="rank"><b>#2</b><div><strong>Circuit-09</strong><small>Machine precision</small></div><em>42 pts</em></article><article class="rank"><b>#3</b><div><strong>PulseKid</strong><small>After-hours contender</small></div><em>31 pts</em></article></section>
+    <section class="news"><article><p class="eyebrow">New this season</p><h3>Glow Games is live</h3><p>Fresh visual themes, power drops, and a new progression track are waiting on court.</p></article><article><p class="eyebrow">Quick tips</p><h3>Use the paddle edge</h3><p>Hit closer to the edge to bend your return and put the Circuit out of position.</p></article></section>
+    <section class="share"><div><h2>Make your next rally count.</h2><p>Your saved best rally and wins live right here in your browser.</p></div><button id="shareResult">SHARE MY STATS</button></section>
+    <footer><span id="stats">BEST RALLY: 0</span><span id="achievement">ACHIEVEMENTS: 0 / 3</span></footer>
+  </main>
+  <script>
+  (() => {
+    const cvs=document.getElementById('game'), ctx=cvs.getContext('2d');
+    const overlay=document.getElementById('overlay'), play=document.getElementById('play'), pauseBtn=document.getElementById('pause');
+    const title=document.getElementById('title'), message=document.getElementById('message'), status=document.getElementById('status');
+    const lScore=document.getElementById('leftScore'), rScore=document.getElementById('rightScore'), soundBtn=document.getElementById('sound'), modeEl=document.getElementById('mode'), themeEl=document.getElementById('theme'), leftName=document.getElementById('leftName'), rightName=document.getElementById('rightName'), stats=document.getElementById('stats'), achievement=document.getElementById('achievement');
+    let W,H,dpr, running=false, paused=false, sound=true, last=0, serveTimer=0, aimY=null, particles=[], power=null, timeLeft=60;
+    let keys={}, score=[0,0], shake=0, rally=0, best=+localStorage.getItem('neonBest')||0, wins=+localStorage.getItem('neonWins')||0, earned=JSON.parse(localStorage.getItem('neonBadges')||'[]');
+    const paddle={w:15,h:92,margin:38,speed:570}; let left,right,ball;
+    function resize(){ const r=cvs.getBoundingClientRect(); dpr=Math.min(devicePixelRatio||1,2); W=r.width; H=r.height; cvs.width=W*dpr; cvs.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); if(!left) reset(); else { left.y=Math.min(left.y,H-paddle.h); right.y=Math.min(right.y,H-paddle.h); } }
+    function reset(){ left={y:(H-paddle.h)/2,vy:0,boost:0}; right={y:(H-paddle.h)/2,vy:0,boost:0}; ball={x:W/2,y:H/2,r:9,vx:0,vy:0,trail:[]}; power=null; }
+    function badge(name){if(!earned.includes(name)){earned.push(name);localStorage.setItem('neonBadges',JSON.stringify(earned));}achievement.textContent=`ACHIEVEMENTS: ${earned.length} / 3`;}
+    function labels(){let m=modeEl.value,name=(document.getElementById('callsign')?.value||localStorage.getItem('neonName')||'YOU').toUpperCase();leftName.textContent=name;rightName.textContent=m==='local'?'PLAYER 2':m==='endless'?'ENDLESS':'CIRCUIT';document.getElementById('difficulty').style.display=m==='local'?'none':'';}
+    function serve(dir=Math.random()>.5?1:-1){ ball.x=W/2; ball.y=H/2; ball.vx=dir*(330+rally*12); ball.vy=(Math.random()-.5)*230; ball.trail=[]; serveTimer=.7; }
+    function audio(freq,dur=.06,type='sine',vol=.045){ if(!sound) return; try { const A=window.AudioContext||window.webkitAudioContext; audio.ac||(audio.ac=new A); const ac=audio.ac,o=ac.createOscillator(),g=ac.createGain(); o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+dur); }catch(e){} }
+    function burst(x,y,color,n=12){ for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=60+Math.random()*230;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.35,color});} }
+    function point(winner){ if(modeEl.value==='endless'){status.textContent='Keep the rally alive!';setTimeout(()=>running&&serve(winner?1:-1),350);return} score[winner]++; [lScore,rScore][winner].textContent=score[winner]; burst(ball.x,ball.y,winner?'#ff4ecb':'#36efff',30); audio(winner?180:380,.16,'sawtooth',.08); rally=0; if(score[winner]===7){ finish(winner); return; } status.textContent=winner===0?'Point: You':'Point: Circuit'; setTimeout(()=>{if(running)serve(winner?1:-1)},500); }
+    function finish(winner){running=false;let won=modeEl.value==='timed'?score[0]>=score[1]:winner===0;if(won){wins++;localStorage.setItem('neonWins',wins);document.getElementById('winsCard').textContent=wins}title.textContent=won?'YOU WIN!':'CIRCUIT WINS';message.textContent=`Top rally: ${best}. ${won?'New challenges unlocked.':'Reset the circuit and take another run.'}`;play.textContent='PLAY AGAIN';overlay.classList.remove('hidden');status.textContent='Match complete';if(won)badge('winner');}
+    function reflect(p,isLeft){ const impact=(ball.y-(p.y+paddle.h/2))/(paddle.h/2); ball.vx=(isLeft?1:-1)*Math.min(Math.abs(ball.vx)*1.055+7,820); ball.vy=impact*390+p.vy*.12; ball.x=isLeft?paddle.margin+paddle.w+ball.r:W-paddle.margin-paddle.w-ball.r; rally++;if(rally>best){best=rally;localStorage.setItem('neonBest',best);stats.textContent=`BEST RALLY: ${best}`}if(rally>=10)badge('rally 10'); status.textContent=`Rally × ${rally}`; burst(ball.x,ball.y,isLeft?'#36efff':'#ff4ecb',11); audio(280+Math.min(rally*16,300),.05,'square'); shake=4;if(!power&&rally>2&&Math.random()<.18)power={x:W*.33+Math.random()*W*.34,y:80+Math.random()*(H-160),kind:Math.random()<.5?'FAST':'WIDE'}; }
+    function update(dt){ if(modeEl.value==='timed'){timeLeft-=dt;status.textContent=`TIME ${Math.ceil(timeLeft)} • ${score[0]}–${score[1]}`;if(timeLeft<=0){finish(score[0]>=score[1]?0:1);return}} if(serveTimer>0){serveTimer-=dt;return} const up=keys['w'],down=keys['s']; left.vy=((down?1:0)-(up?1:0))*paddle.speed; left.y=Math.max(0,Math.min(H-paddle.h,left.y+left.vy*dt));
+      if(modeEl.value==='local'){const up2=keys['arrowup'],down2=keys['arrowdown'];right.vy=((down2?1:0)-(up2?1:0))*paddle.speed}else{const target=ball.y-paddle.h/2+(Math.random()-.5)*34;const ai=+document.getElementById('difficulty').value;right.vy=Math.max(-paddle.speed*ai,Math.min(paddle.speed*ai,(target-right.y)*5.2));} right.y=Math.max(0,Math.min(H-paddle.h,right.y+right.vy*dt));
+      ball.trail.unshift({x:ball.x,y:ball.y}); if(ball.trail.length>12)ball.trail.pop(); ball.x+=ball.vx*dt;ball.y+=ball.vy*dt; if(ball.y<ball.r||ball.y>H-ball.r){ball.y=Math.max(ball.r,Math.min(H-ball.r,ball.y));ball.vy*=-1;audio(130,.03,'triangle',.025)}
+      if(ball.vx<0&&ball.x-ball.r<paddle.margin+paddle.w&&ball.x>paddle.margin&&ball.y>left.y&&ball.y<left.y+paddle.h+(left.wide>0?50:0))reflect(left,true);
+      if(ball.vx>0&&ball.x+ball.r>W-paddle.margin-paddle.w&&ball.x<W-paddle.margin&&ball.y>right.y&&ball.y<right.y+paddle.h+(right.wide>0?50:0))reflect(right,false);
+      if(power&&Math.hypot(ball.x-power.x,ball.y-power.y)<ball.r+20){let p=ball.vx<0?right:left;p.boost=5;if(power.kind==='FAST'){ball.vx*=1.35;ball.vy*=1.2}else{p.wide=5}badge('power player');burst(power.x,power.y,'#fff36b',24);audio(600,.1,'triangle',.08);power=null} if(left.boost>0)left.boost-=dt;if(right.boost>0)right.boost-=dt;if(left.wide>0)left.wide-=dt;if(right.wide>0)right.wide-=dt;
+      if(ball.x<-30)point(1);if(ball.x>W+30)point(0);
+      particles=particles.filter(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy*=.97;return p.life>0});shake=Math.max(0,shake-dt*20);
+    }
+    function draw(){ ctx.clearRect(0,0,W,H); ctx.save(); if(shake)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+      const colors={neon:['#071a35','#071126','#220d30'],sunset:['#4a1533','#1d133e','#f05365'],ice:['#073953','#07182d','#154f6a']}[themeEl.value],bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,colors[0]);bg.addColorStop(.5,colors[1]);bg.addColorStop(1,colors[2]);ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle='rgba(126,211,255,.09)';ctx.lineWidth=1;for(let y=40;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()} for(let x=40;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+      ctx.setLineDash([10,16]);ctx.strokeStyle='rgba(222,245,255,.22)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();ctx.setLineDash([]);
+      for(let i=ball.trail.length-1;i>=0;i--){let t=ball.trail[i],a=(12-i)/50;ctx.fillStyle=`rgba(130,247,255,${a})`;ctx.beginPath();ctx.arc(t.x,t.y,ball.r*(.3+i/25),0,7);ctx.fill()}
+      function pad(x,y,color,wide){let h=paddle.h+(wide>0?50:0);ctx.save();ctx.shadowBlur=25;ctx.shadowColor=color;ctx.fillStyle=color;ctx.fillRect(x,y,paddle.w,h);ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillRect(x+3,y+5,3,h-10);ctx.restore()};pad(paddle.margin,left.y,'#36efff',left.wide);pad(W-paddle.margin-paddle.w,right.y,'#ff4ecb',right.wide);
+      ctx.save();ctx.shadowBlur=30;ctx.shadowColor='#d8ffff';ctx.fillStyle='#efffff';ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,7);ctx.fill();ctx.restore();
+      if(power){ctx.save();ctx.shadowBlur=24;ctx.shadowColor='#fff36b';ctx.fillStyle='#fff36b';ctx.beginPath();ctx.arc(power.x,power.y,15,0,7);ctx.fill();ctx.fillStyle='#172039';ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillText(power.kind,power.x,power.y+3);ctx.restore()}particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3)});ctx.globalAlpha=1;ctx.restore();
+    }
+    function frame(t){ const dt=Math.min(.032,(t-last)/1000||0);last=t;if(running&&!paused)update(dt);draw();requestAnimationFrame(frame) } requestAnimationFrame(frame);
+    function begin(){ labels();score=[0,0];lScore.textContent=rScore.textContent='0';reset();rally=0;timeLeft=60;running=true;paused=false;pauseBtn.textContent='Pause';status.textContent=modeEl.value==='timed'?'TIME 60':modeEl.value==='endless'?'ENDLESS RALLY':'First to 7 wins';overlay.classList.add('hidden');setTimeout(()=>serve(),300) }
+    function togglePause(){if(!running)return;paused=!paused;pauseBtn.textContent=paused?'Resume':'Pause';if(paused){title.textContent='PAUSED';message.textContent='Take a breath. The circuit is waiting.';play.textContent='RESUME';overlay.classList.remove('hidden')}else overlay.classList.add('hidden')}
+    play.onclick=()=>{if(paused){togglePause()}else begin()};pauseBtn.onclick=togglePause; soundBtn.onclick=()=>{sound=!sound;soundBtn.textContent=sound?'♬':'×';soundBtn.setAttribute('aria-label',sound?'Mute sound':'Enable sound')};modeEl.onchange=labels;themeEl.onchange=()=>{document.documentElement.style.setProperty('--cyan',themeEl.value==='ice'?'#8ff5ff':themeEl.value==='sunset'?'#ffd06c':'#36efff')};
+    addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown',' '].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='p')togglePause()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+    cvs.addEventListener('pointerdown',e=>{aimY=e.clientY-cvs.getBoundingClientRect().top;cvs.setPointerCapture(e.pointerId)});cvs.addEventListener('pointermove',e=>{if(aimY!==null)aimY=e.clientY-cvs.getBoundingClientRect().top});cvs.addEventListener('pointerup',()=>aimY=null);setInterval(()=>{if(aimY!==null&&left){left.y=Math.max(0,Math.min(H-paddle.h,aimY-paddle.h/2))}},16);
+    document.getElementById('heroPlay').onclick=()=>{document.querySelector('.game-shell').scrollIntoView({behavior:'smooth'});setTimeout(begin,350)};document.getElementById('jumpChallenges').onclick=()=>document.getElementById('challenges').scrollIntoView({behavior:'smooth'});document.getElementById('shareResult').onclick=async()=>{let txt=`My Neon Rally best is ${best} rallies! Can you beat it?`;try{await navigator.clipboard.writeText(txt);document.getElementById('shareResult').textContent='COPIED TO CLIPBOARD'}catch(e){alert(txt)}};new ResizeObserver(resize).observe(cvs);labels();stats.textContent=`BEST RALLY: ${best}`;document.getElementById('bestCard').textContent=best;document.getElementById('leaderScore').textContent=`${best} pts`;achievement.textContent=`ACHIEVEMENTS: ${earned.length} / 3`;resize();
+  })();
+  </script>
+</body>
+</html>

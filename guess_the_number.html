@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Guess the Number</title>
+</head>
+<body>
+
+<h1>Guess the Number!</h1>
+
+<p>I'm thinking of a number between 1 and 100.</p>
+
+<input type="number" id="guessInput" min="1" max="100">
+<button onclick="checkGuess()">Guess</button>
+
+<p id="message"></p>
+
+<script>
+function checkGuess() {
+  const guess = parseInt(document.getElementById("guessInput").value);
+  const randomNumber = Math.floor(Math.random() * 100) + 1;
+
+  // Get message element
+  const messageElement = document.getElementById("message");
+
+  if (guess === randomNumber) {
+    messageElement.textContent = "Congratulations! You guessed it!";
+  } else if (guess < randomNumber) {
+    messageElement.textContent = "Too low! Try again.";
+  } else {
+    messageElement.textContent = "Too high! Try again.";
+  }
+}
+</script>
+
+</body>
+</html>

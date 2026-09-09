@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chore Operations Engine - AI Lifestyle Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#07090e;
+  --bg2:#0f111a;
+  --bg3:#161924;
+  --bg4:#1f2333;
+  --surface:#131622;
+  --surface2:#1c2030;
+  --border:#262b3f;
+  --border2:#363d59;
+  --text:#f0f3f9;
+  --text2:#a2a9c2;
+  --text3:#626b8a;
+  
+  /* Brand Spectrum Assets */
+  --insta-grad: linear-gradient(135deg, #405de6 0%, #5851db 15%, #833ab4 30%, #c13584 50%, #e1306c 70%, #fd1d1d 85%, #f56040 100%);
+  --accent-glow: rgba(193, 53, 132, 0.2);
+  
+  --red:#ff6b6b;
+  --green:#4ade80;
+  --yellow:#f59e0b;
+  --cyan:#22d3ee;
+  --purple:#a78bfa;
+  
+  --shadow:0 8px 32px rgba(0,0,0,0.5);
+  --shadow-sm:0 4px 12px rgba(0,0,0,0.3);
+  --radius:12px;
+  --radius-sm:8px;
+  --radius-lg:18px;
+  --font:'DM Sans',sans-serif;
+  --mono:'DM Mono',monospace;
+}
+
+[data-theme="light"]{
+  --bg:#f4f6fa;
+  --bg2:#ffffff;
+  --bg3:#e9ecf4;
+  --bg4:#dce1ee;
+  --surface:#f8f9fe;
+  --surface2:#edf0f8;
+  --border:#cfd5e6;
+  --border2:#b3bcd4;
+  --text:#0f121d;
+  --text2:#4e556e;
+  --text3:#8c95b3;
+  
+  --red:#ef4444;
+  --green:#16a34a;
+  --yellow:#d97706;
+  --cyan:#0891b2;
+  --purple:#7c3aed;
+  --shadow:0 8px 24px rgba(140,149,179,0.15);
+  --shadow-sm:0 2px 8px rgba(140,149,179,0.1);
+}
+
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  transition:background .3s, color .3s;
+}
+
+/* BRAND HEADER DISPLAY */
+header{
+  background:var(--bg2);
+  border-bottom:1px solid var(--border);
+  padding:0 24px;
+  height:64px;
+  display:flex;
+  align-items:center;
+  gap:16px;
+  position:sticky;
+  top:0;
+  z-index:100;
+}
+
+.logo{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-weight:700;
+  font-size:16px;
+  letter-spacing:-0.4px;
+  color:var(--text);
+  text-decoration:none;
+}
+
+.logo-icon{
+  width:32px;height:32px;
+  background:var(--insta-grad);
+  border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 10px var(--accent-glow);
+}
+.logo-icon svg{width:18px;height:18px;fill:none;stroke:white}
+
+.brand-badge{
+  background:var(--insta-grad);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  font-weight:800;
+  letter-spacing:0.8px;
+  font-size:11px;
+  text-transform:uppercase;
+}
+
+.header-spacer{flex:1}
+.header-actions{display:flex;align-items:center;gap:12px}
+
+/* BUTTON CONTROLS ARCHITECTURE */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:8px 16px;
+  border-radius:var(--radius-sm);
+  font-family:var(--font);
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+  border:1px solid var(--border);
+  background:var(--bg3);
+  color:var(--text2);
+  transition:all .2s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space:nowrap;
+}
+.btn:hover{background:var(--bg4);border-color:var(--border2);color:var(--text)}
+.btn svg{width:16px;height:16px;flex-shrink:0}
+
+.btn-gradient{
+  background:var(--insta-grad);
+  border:none;
+  color:#fff !important;
+  box-shadow:0 4px 12px var(--accent-glow);
+}
+.btn-gradient:hover{filter:brightness(1.15);transform:translateY(-1px);}
+
+/* THEME TOGGLE ELEMENT */
+.theme-toggle{position:relative;width:44px;height:24px;cursor:pointer}
+.theme-toggle input{position:absolute;opacity:0;width:0;height:0}
+.toggle-track{width:44px;height:24px;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;position:relative;transition:all .25s}
+.toggle-thumb{position:absolute;width:18px;height:18px;background:var(--insta-grad);border-radius:50%;top:50%;transform:translateY(-50%);left:3px;transition:left .25s cubic-bezier(0.34,1.56,0.64,1)}
+.theme-toggle input:checked~.toggle-track .toggle-thumb{left:21px}
+
+/* GRAPHIC WORKSPACE GRID LAYOUT */
+.dashboard-grid{
+  display:grid;
+  grid-template-columns:repeat(12, 1fr);
+  gap:20px;
+  padding:24px;
+  flex:1;
+  max-width:1600px;
+  width:100%;
+  margin:0 auto;
+}
+
+.col-12{grid-column:span 12}
+.col-8{grid-column:span 8}
+.col-4{grid-column:span 4}
+
+.widget{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:24px;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+  box-shadow:var(--shadow-sm);
+}
+.widget-title{
+  font-size:15px;
+  font-weight:700;
+  color:var(--text);
+  display:flex;
+  align-items:center;
+  justify-content:between;
+  justify-content:space-between;
+}
+
+/* ADVANCED COMPONENT FILTER CONTROLS */
+.filter-bar{
+  display:flex;
+  gap:8px;
+  background:var(--bg3);
+  padding:4px;
+  border-radius:var(--radius-sm);
+  width:fit-content;
+}
+.filter-btn{
+  background:transparent;
+  border:none;
+  padding:6px 12px;
+  font-size:12px;
+  font-weight:600;
+  color:var(--text2);
+  border-radius:var(--radius-sm);
+  cursor:pointer;
+  transition:all 0.15s;
+}
+.filter-btn.active{
+  background:var(--bg2);
+  color:var(--text);
+  box-shadow:var(--shadow-sm);
+}
+
+/* SCROLLABLE LIFECYCLE CONTAINER */
+.list-container{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  overflow-y:auto;
+  max-height:510px;
+  padding-right:4px;
+}
+.list-container::-webkit-scrollbar{width:6px}
+.list-container::-webkit-scrollbar-track{background:transparent}
+.list-container::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* DYNAMIC INTERACTIVE ROW HOVER EFFECTS */
+.item-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:14px 18px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  transition:all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.item-row:hover{
+  border-color:var(--border2);
+  transform:scale([1.005]);
+  transform:translateY(-1px);
+  background:var(--surface2);
+}
+
+.item-meta{display:flex;flex-direction:column;gap:5px;flex:1;}
+.item-title{font-size:14px;font-weight:600;color:var(--text)}
+.item-details{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+
+/* SYSTEM PILLS / CHIPS */
+.pill{
+  font-size:11px;
+  font-weight:600;
+  padding:2px 8px;
+  border-radius:6px;
+  font-family:var(--mono);
+  text-transform:uppercase;
+}
+.pill-user{
+  background:var(--insta-grad);
+  color:white;
+  border-radius:20px;
+  padding:2px 10px;
+  font-family:var(--font);
+  text-transform:none;
+}
+
+/* INTERACTIVE ACTION MATRIX SETUP */
+.control-cluster{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.action-btn{
+  width:32px;height:32px;
+  border-radius:var(--radius-sm);
+  border:1px solid var(--border);
+  background:var(--bg3);
+  color:var(--text2);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  transition:all 0.15s;
+}
+.action-btn:hover{color:var(--text);border-color:var(--border2);background:var(--bg4)}
+.action-btn.btn-success:hover{color:var(--green);border-color:var(--green);background:rgba(74,222,128,0.1)}
+.action-btn.btn-danger:hover{color:var(--red);border-color:var(--red);background:rgba(255,107,107,0.1)}
+
+/* ROSTER SYSTEM WIDGET ARCHITECTURE */
+.roster-grid{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.roster-card{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px 16px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+}
+.roster-info{display:flex;align-items:center;gap:12px}
+.roster-avatar{
+  width:36px;height:36px;
+  border-radius:50%;
+  background:var(--insta-grad);
+  display:flex;align-items:center;justify-content:center;
+  color:white;font-weight:700;font-size:14px;
+}
+.roster-score{font-family:var(--mono);font-size:16px;font-weight:600;}
+
+/* EQUITY DYNAMIC DISTRIBUTION ENGINE */
+.equity-panel{margin-top:4px;}
+.equity-bar{
+  height:10px;
+  background:var(--bg3);
+  border-radius:5px;
+  overflow:hidden;
+  display:flex;
+  margin-top:8px;
+  border:1px solid var(--border);
+}
+.equity-segment{
+  height:100%;
+  transition:width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* SYSTEM OVERLAY MODALS WINDOWS */
+.modal-overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.75);
+  backdrop-filter:blur(5px);
+  z-index:200;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s ease-out;
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--bg2);
+  border:1px solid var(--border2);
+  border-radius:var(--radius-lg);
+  padding:28px;
+  width:100%;
+  max-width:440px;
+  box-shadow:var(--shadow);
+  transform:translateY(10px);
+  transition:transform .2s ease-out;
+}
+.modal-overlay.open .modal{transform:none}
+.modal h2{font-size:18px;font-weight:700;margin-bottom:18px;color:var(--text)}
+
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.6px;text-transform:uppercase;margin-bottom:6px}
+.form-input,.form-select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font);font-size:13px;padding:10px 14px;outline:none;transition:border-color .15s}
+.form-input:focus,.form-select:focus{border-color:var(--text3)}
+
+.modal-footer{display:flex;align-items:center;gap:12px;margin-top:24px;justify-content:flex-end}
+
+/* TOAST ALERT OVERLAYS */
+.toast-wrap{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:10px;z-index:400;pointer-events:none}
+.toast{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:14px 20px;font-size:13px;color:var(--text);box-shadow:var(--shadow);display:flex;align-items:center;gap:10px;transform:translateX(120%);transition:transform .3s cubic-bezier(0.34,1.56,0.64,1);pointer-events:all}
+.toast.show{transform:none}
+.toast.success{border-left:4px solid var(--green)}
+.toast.info{border-left:4px solid var(--cyan)}
+
+@media(max-width:1024px){
+  .col-8,.col-4{grid-column:span 12}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#">
+    <span class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    AI Lifestyle Hub
+  </a>
+  <span style="color:var(--border2);font-size:14px">›</span>
+  <span class="brand-badge">Chore Lifecycle Workspace</span>
+  <div class="header-spacer"></div>
+  <div class="header-actions">
+    <button class="btn btn-gradient" onclick="openModal('choreModal')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Create Chore
+    </button>
+    <label class="theme-toggle" title="Toggle System Spectrum">
+      <input type="checkbox" id="themeToggle" onchange="toggleSystemTheme(this)">
+      <div class="toggle-track">
+        <div class="toggle-thumb"></div>
+      </div>
+    </label>
+  </div>
+</header>
+
+<div class="dashboard-grid">
+  <!-- PRIMARY CHORE PIPELINE MONITOR -->
+  <div class="col-8 widget">
+    <div class="widget-title">
+      <span>📋 Core Duty Lifecycle Pipeline</span>
+      <div class="filter-bar">
+        <button class="filter-btn active" id="f-all" onclick="setChoreFilter('all')">All</button>
+        <button class="filter-btn" id="f-pending" onclick="setChoreFilter('pending')">Pending</button>
+        <button class="filter-btn" id="f-review" onclick="setChoreFilter('review')">In Review</button>
+      </div>
+    </div>
+    
+    <div class="list-container" id="choresContainer">
+      <!-- Injected Dynamically by JavaScript -->
+    </div>
+  </div>
+
+  <!-- INTERACTIVE ROSTER ENGINE SIDEBAR -->
+  <div class="col-4 style flex column" style="display:flex; flex-direction:column; gap:20px;">
+    <div class="widget">
+      <div class="widget-title">
+        <span>👥 Roster Engine</span>
+        <button class="btn" style="padding:4px 10px; font-size:11px" onclick="openModal('occupantModal')">+ Add Person</button>
+      </div>
+      <div class="roster-grid" id="rosterWrapper">
+        <!-- Injected Dynamically by JavaScript -->
+      </div>
+    </div>
+
+    <!-- METRIC LOADS ANALYSIS BOX -->
+    <div class="widget">
+      <div class="widget-title">⚖️ Dynamic Balanced Fairness Meter</div>
+      <div class="equity-panel">
+        <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text2)">
+          <span>Total Executed Impact Load</span>
+          <span id="globalLoadVal" style="font-family:var(--mono); font-weight:600">0 Pts</span>
+        </div>
+        <div class="equity-bar" id="equityMeterTrack">
+          <!-- Dynamic segmented distribution components layout -->
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHORE INITIALIZATION MODAL WINDOW -->
+<div class="modal-overlay" id="choreModal" onclick="closeModalOnBg(event,'choreModal')">
+  <div class="modal">
+    <h2>Instantiate Task Parameters</h2>
+    <div class="form-group">
+      <label>Task Operational Title</label>
+      <input type="text" class="form-input" id="choreTitle" placeholder="e.g., Sanitize Main Fridge Assembly">
+    </div>
+    <div class="form-group">
+      <label>Assign Primary Custodian</label>
+      <select class="form-select" id="choreAssignee">
+        <!-- Built dynamically from operational roster list -->
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Rotation Structural Strategy</label>
+      <select class="form-select" id="choreRotation">
+        <option value="Rotating">Sequential Auto Rotation</option>
+        <option value="Fixed">Static Fixed Assignment</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Weight Point Metric</label>
+      <input type="number" class="form-input" id="chorePoints" value="20" min="5" max="200">
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('choreModal')">Abort</button>
+      <button class="btn btn-gradient" onclick="commitNewChore()">Deploy Core</button>
+    </div>
+  </div>
+</div>
+
+<!-- USER CONFIGURATION CONFIG MODAL -->
+<div class="modal-overlay" id="occupantModal" onclick="closeModalOnBg(event,'occupantModal')">
+  <div class="modal">
+    <h2>Onboard New Cohort Unit</h2>
+    <div class="form-group">
+      <label>Profile Name / Call Sign</label>
+      <input type="text" class="form-input" id="occName" placeholder="e.g., Sarah">
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('occupantModal')">Cancel</button>
+      <button class="btn btn-gradient" onclick="commitNewOccupant()">Verify Unit</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ─── DESKTOP DATA STORAGE CONFIG ARCHITECTURE ────────────────────────────────
+let roster = {
+  'Alex': { score: 80, seedColor: '#4ade80' },
+  'Jordan': { score: 110, seedColor: '#a78bfa' },
+  'Taylor': { score: 45, seedColor: '#f59e0b' }
+};
+
+let chores = [
+  { id: 'ch-1', title: 'Deep Cycle Kitchen Sanitation', assigned: 'Alex', rotation: 'Rotating', points: 40, status: 'pending' },
+  { id: 'ch-2', title: 'Main Living Sector Vacuum Matrix', assigned: 'Jordan', rotation: 'Rotating', points: 20, status: 'review' },
+  { id: 'ch-3', title: 'Waste Refuse Extraction & Sorting', assigned: 'Taylor', rotation: 'Fixed', points: 15, status: 'pending' }
+];
+
+let activeFilter = 'all';
+
+// Color pool allocation arrays for scaling custom users dynamically
+const OPTICAL_COLOR_POOL = ['#22d3ee', '#ff6b6b', '#f472b6', '#fb923c', '#38bdf8', '#ec4899'];
+
+// ─── INITIALIZATION PIPELINE SEQUENCER ───────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  rebuildWorkspaceUI();
+});
+
+function rebuildWorkspaceUI() {
+  renderChorePipeline();
+  renderRosterEngine();
+  updateAssigneeSelectOptions();
+}
+
+// ─── PIPELINE ENGINE TRANSFORMATION RUNNERS ──────────────────────────────────
+function renderChorePipeline() {
+  const container = document.getElementById('choresContainer');
+  container.innerHTML = '';
+
+  const operationalSelection = chores.filter(c => {
+    if (activeFilter === 'all') return true;
+    return c.status === activeFilter;
+  });
+
+  if(operationalSelection.length === 0) {
+    container.innerHTML = `<div style="text-align:center; padding:40px 20px; color:var(--text3); font-size:13px">Zero entries matching standard criteria found inside active viewport.</div>`;
+    return;
+  }
+
+  operationalSelection.forEach(chore => {
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    
+    let statusColor = 'var(--text2)';
+    if(chore.status === 'review') statusColor = 'var(--yellow)';
+
+    row.innerHTML = `
+      <div class="item-meta">
+        <span class="item-title">${escapeStringSecurity(chore.title)}</span>
+        <div class="item-details">
+          <span class="pill pill-user">👤 ${chore.assigned}</span>
+          <span style="color:var(--border2)">•</span>
+          <span class="pill" style="background:var(--bg3); color:var(--text2)">⚙️ ${chore.rotation}</span>
+          <span style="color:var(--border2)">•</span>
+          <span class="pill" style="background:var(--bg4); color:var(--text); font-family:var(--mono)">⚡ ${chore.points} Pts</span>
+          <span style="color:var(--border2)">•</span>
+          <span class="pill" style="background:var(--bg3); color:${statusColor}">${chore.status}</span>
+        </div>
+      </div>
+      <div class="control-cluster">
+        <button class="action-btn" onclick="rotateChoreCustodian('${chore.id}')" title="Force Manual Rotation Axis">🔄</button>
+        ${chore.status === 'pending' ?
+          `<button class="action-btn btn-success" onclick="advanceLifecycleState('${chore.id}', 'review')" title="Signal Task Complete">✓</button>` :
+          `<button class="action-btn btn-success" style="background:var(--insta-grad); border:none; color:white;" onclick="executeScoreDistribution('${chore.id}')" title="Authorize Completion Review">★</button>`
+        }
+        <button class="action-btn btn-danger" onclick="purgeChoreNode('${chore.id}')" title="Purge Record Slot">✕</button>
+      </div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function renderRosterEngine() {
+  const container = document.getElementById('rosterWrapper');
+  const track = document.getElementById('equityMeterTrack');
+  container.innerHTML = '';
+  track.innerHTML = '';
+
+  let totalGlobalPoints = 0;
+  Object.values(roster).forEach(u => totalGlobalPoints += u.score);
+  document.getElementById('globalLoadVal').textContent = `${totalGlobalPoints} Pts`;
+
+  Object.entries(roster).forEach(([name, data]) => {
+    // Generate UI List Component
+    const card = document.createElement('div');
+    card.className = 'roster-card';
+    card.innerHTML = `
+      <div class="roster-info">
+        <div class="roster-avatar">${name.charAt(0).toUpperCase()}</div>
+        <div style="font-size:14px; font-weight:600">${name}</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px">
+        <span class="roster-score" style="color:${data.seedColor}">${data.score}</span>
+        <button class="action-btn btn-danger" style="width:24px; height:24px; padding:2px; font-size:10px" onclick="purgeRosterUnit('${name}')" title="Offboard Asset">✕</button>
+      </div>
+    `;
+    container.appendChild(card);
+
+    // Generate Balance bar allocation segments
+    const computedSegmentWeight = totalGlobalPoints > 0 ? (data.score / totalGlobalPoints) * 100 : 33.3;
+    const segment = document.createElement('div');
+    segment.className = 'equity-segment';
+    segment.style.width = `${computedSegmentWeight}%`;
+    segment.style.backgroundColor = data.seedColor;
+    segment.title = `${name}: Total execution value yield ${Math.round(computedSegmentWeight)}%`;
+    track.appendChild(segment);
+  });
+}
+
+function updateAssigneeSelectOptions() {
+  const selector = document.getElementById('choreAssignee');
+  selector.innerHTML = '';
+  Object.keys(roster).forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    selector.appendChild(opt);
+  });
+}
+
+// ─── ACTION LOGIC PIPELINES ──────────────────────────────────────────────────
+function commitNewChore() {
+  const title = document.getElementById('choreTitle').value.trim();
+  const assigned = document.getElementById('choreAssignee').value;
+  const rotation = document.getElementById('choreRotation').value;
+  const points = parseInt(document.getElementById('chorePoints').value, 10);
+
+  if(!title || !assigned || isNaN(points)) {
+    showToastAlert('Invalid creation metrics config parameters.', 'info');
+    return;
+  }
+
+  chores.unshift({
+    id: 'ch-' + Math.random().toString(36).slice(2,9),
+    title, assigned, rotation, points, status: 'pending'
+  });
+
+  closeModal('choreModal');
+  document.getElementById('choreTitle').value = '';
+  rebuildWorkspaceUI();
+  showToastAlert('Operational requirement queued.', 'success');
+}
+
+function commitNewOccupant() {
+  const name = document.getElementById('occName').value.trim();
+  if(!name || roster[name]) {
+    showToastAlert('Unique profile signature token verified failed.', 'info');
+    return;
+  }
+
+  const randomizedColorIndex = Math.floor(Math.random() * OPTICAL_COLOR_POOL.length);
+  roster[name] = {
+    score: 0,
+    seedColor: OPTICAL_COLOR_POOL[randomizedColorIndex]
+  };
+
+  closeModal('occupantModal');
+  document.getElementById('occName').value = '';
+  rebuildWorkspaceUI();
+  showToastAlert(`Unit [${name}] loaded into environment architecture roster successfully.`, 'success');
+}
+
+function rotateChoreCustodian(id) {
+  const target = chores.find(c => c.id === id);
+  if(!target) return;
+
+  const occupantsList = Object.keys(roster);
+  if(occupantsList.length < 2) {
+    showToastAlert('Insufficient pool sizes to establish rotation shifts.', 'info');
+    return;
+  }
+
+  const currentIndex = occupantsList.indexOf(target.assigned);
+  const nextIndex = (currentIndex + 1) % occupantsList.length;
+  target.assigned = occupantsList[nextIndex];
+  
+  renderChorePipeline();
+  showToastAlert(`Shift lifecycle advanced to next logical index: ${target.assigned}`, 'info');
+}
+
+function advanceLifecycleState(id, state) {
+  const target = chores.find(c => c.id === id);
+  if(target) {
+    target.status = state;
+    renderChorePipeline();
+    showToastAlert('Lifecycle shifted into evaluation metrics context pipeline.', 'success');
+  }
+}
+
+function executeScoreDistribution(id) {
+  const targetIdx = chores.findIndex(c => c.id === id);
+  if(targetIdx === -1) return;
+
+  const target = chores[targetIdx];
+  if(roster[target.assigned]) {
+    roster[target.assigned].score += target.points;
+    showToastAlert(`Balance structural parameters processed. +${target.points} credited to ${target.assigned}`, 'success');
+  }
+
+  if (target.rotation === 'Rotating') {
+    // Process automatic cascade rotation upon structural finalization
+    const occupantsList = Object.keys(roster);
+    const currentIndex = occupantsList.indexOf(target.assigned);
+    const nextIndex = (currentIndex + 1) % occupantsList.length;
+    target.assigned = occupantsList[nextIndex];
+    target.status = 'pending';
+  } else {
+    // Erase if non-recurring static assignment tracking execution sequence
+    chores.splice(targetIdx, 1);
+  }
+
+  rebuildWorkspaceUI();
+}
+
+function purgeChoreNode(id) {
+  chores = chores.filter(c => c.id !== id);
+  renderChorePipeline();
+  showToastAlert('Task node scrubbed safely.', 'info');
+}
+
+function purgeRosterUnit(name) {
+  if(Object.keys(roster).length <= 1) {
+    showToastAlert('Cannot operate workspace configuration layout with zero nodes.', 'info');
+    return;
+  }
+  delete roster[name];
+  // Re-map orphaned tasks safely onto surviving network root element
+  const primaryFallback = Object.keys(roster)[0];
+  chores.forEach(c => { if(c.assigned === name) c.assigned = primaryFallback; });
+  
+  rebuildWorkspaceUI();
+  showToastAlert('Cohort entry offline. Active task loads routed down-pipeline.', 'info');
+}
+
+function setChoreFilter(val) {
+  activeFilter = val;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`f-${val}`).classList.add('active');
+  renderChorePipeline();
+}
+
+// ─── SYSTEM CORE WRAPPER CONTROLS ────────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeModalOnBg(e, id) { if(e.target.id === id) closeModal(id); }
+
+function toggleSystemTheme(checkbox) {
+  document.documentElement.setAttribute('data-theme', checkbox.checked ? 'light' : 'dark');
+  showToastAlert('Visualization layout vector recalculated.', 'info');
+}
+
+function escapeStringSecurity(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function showToastAlert(msg, type = 'info') {
+  const wrap = document.getElementById('toastWrap');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `⚙️ <span style="margin-left:8px; font-weight:500;">${msg}</span>`;
+  wrap.appendChild(toast);
+  
+  requestAnimationFrame(() => toast.classList.add('show'));
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+</script>
+</body>
+</html>

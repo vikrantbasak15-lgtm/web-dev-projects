@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Child Companion — Web Version</title>
+<style>
+  :root{
+    --bg:#0f1720; --card:#0b1220; --accent:#2ecc71; --muted:#98c1d9; --txt:#daf7ef;
+  }
+  body{
+    margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;
+    background:linear-gradient(180deg,#031018 0%, #07202b 100%); color:var(--txt);
+    display:flex; align-items:center; justify-content:center; height:100vh;
+  }
+  .app{
+    width:100%; max-width:980px; height:86vh; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:14px; padding:18px; box-shadow:0 10px 40px rgba(0,0,0,0.6); display:grid;
+    grid-template-columns: 360px 1fr; gap:18px; align-items:start;
+  }
+
+  /* LEFT - Face + Quick controls */
+  .left {
+    background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+    border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:12px; align-items:center;
+  }
+  .face-box { width:290px; height:310px; display:flex; align-items:center; justify-content:center; }
+  .face {
+    width:240px; height:240px; background: linear-gradient(180deg,#b9ffda,#a2f2d0); border-radius:50%;
+    display:flex; align-items:center; justify-content:center; position:relative; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    transition:transform .18s ease;
+  }
+
+  /* SVG parts scaled to fit */
+  svg { width:70%; height:70%; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.18)); }
+
+  /* eyes blink animation */
+  .eye { transition: transform .12s ease; transform-origin:center; }
+  .blink .eye { transform: scaleY(0.12); transition: transform .08s ease; }
+  .smile .mouth { d: path("M38 72c18 20 46 20 64 0"); } /* fallback not used - handled in JS via attributes */
+
+  /* mood classes */
+  .face.happy { transform: scale(1.02); box-shadow: 0 14px 40px rgba(0,255,150,0.08); }
+  .face.sad { filter: hue-rotate(200deg) saturate(.8); transform: scale(.98); }
+  .face.neutral { transform: none; }
+
+  /* Buttons and quick controls */
+  .controls { width:100%; display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .btn { background:var(--accent); color:#000; border:none; padding:8px 10px; border-radius:8px; cursor:pointer; font-weight:600; box-shadow:0 6px 18px rgba(0,0,0,0.3); }
+  .btn.secondary { background:transparent; border:1px solid rgba(255,255,255,0.06); color:var(--muted); }
+  .small { padding:6px 8px; font-size:13px; }
+
+  /* RIGHT - chat */
+  .right { display:flex; flex-direction:column; gap:12px; height:100%; }
+  .header { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .title { font-size:20px; font-weight:700; letter-spacing:.2px; color:var(--txt); }
+  .chat {
+    flex:1; background:rgba(255,255,255,0.02); border-radius:10px; padding:12px; overflow:auto; display:flex; flex-direction:column; gap:8px;
+  }
+  .msg { max-width:78%; padding:8px 10px; border-radius:10px; line-height:1.3; font-size:14px; }
+  .user { background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01)); align-self:flex-end; color:var(--txt); }
+  .bot { background:linear-gradient(180deg,var(--card), rgba(255,255,255,0.02)); color:var(--muted); border:1px solid rgba(255,255,255,0.02); align-self:flex-start; }
+  .input-row { display:flex; gap:8px; align-items:center; }
+  .input { flex:1; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.04); background:#04070a; color:var(--txt); }
+  .note { font-size:13px; color:var(--muted); margin-top:6px; }
+
+  /* small footer */
+  .footer { font-size:12px; color:var(--muted); text-align:center; }
+
+  /* responsive */
+  @media (max-width:900px){
+    .app { grid-template-columns: 1fr; height:95vh; max-width:540px; }
+    .left { order:2; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="left">
+      <div class="face-box" aria-hidden="true">
+        <!-- Animated face SVG -->
+        <div id="face" class="face neutral" role="img" aria-label="Companion face">
+          <svg id="faceSvg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <!-- cheeks for warmth -->
+            <ellipse cx="35" cy="76" rx="6" ry="3.4" fill="#ffb6c1" opacity="0.15"/>
+            <ellipse cx="85" cy="76" rx="6" ry="3.4" fill="#ffb6c1" opacity="0.15"/>
+            <!-- eyes -->
+            <g id="eyes" transform="translate(0,2)">
+              <ellipse id="eyeL" class="eye" cx="38" cy="47" rx="8" ry="6.5" fill="#04121a"/>
+              <ellipse id="eyeR" class="eye" cx="82" cy="47" rx="8" ry="6.5" fill="#04121a"/>
+              <circle cx="35" cy="45" r="2.2" fill="#fff" opacity="0.9"/>
+              <circle cx="79" cy="45" r="2.2" fill="#fff" opacity="0.9"/>
+            </g>
+            <!-- mouth (path toggled by JS) -->
+            <path id="mouth" class="mouth" d="M38 75 Q60 88 82 75" stroke="#04121a" stroke-width="3.2" fill="transparent" stroke-linecap="round" />
+            <!-- eyebrows -->
+            <path id="browL" d="M30 38 Q38 32 46 38" stroke="#072026" stroke-width="2.5" fill="transparent" stroke-linecap="round" opacity="0.6"/>
+            <path id="browR" d="M74 38 Q82 32 90 38" stroke="#072026" stroke-width="2.5" fill="transparent" stroke-linecap="round" opacity="0.6"/>
+          </svg>
+        </div>
+      </div>
+
+      <div style="width:100%; text-align:center;">
+        <div class="controls">
+          <button class="btn small" onclick="doCommand('breath')">Breath</button>
+          <button class="btn small" onclick="doCommand('ground')">Ground</button>
+          <button class="btn small" onclick="doCommand('quiz')">Quiz</button>
+          <button class="btn small" onclick="doCommand('riddle')">Riddle</button>
+          <button class="btn small" onclick="doCommand('fact')">Fact</button>
+          <button class="btn secondary small" onclick="doCommand('mood log')">Mood log</button>
+        </div>
+      </div>
+
+      <div style="width:100%; text-align:center;">
+        <div class="note">Tip: Say "help" or try quick buttons. Face reacts to your mood words.</div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="header">
+        <div class="title">Child Companion — Your Mood Buddy</div>
+        <div style="color:var(--muted); font-size:13px;">Interactive web companion</div>
+      </div>
+
+      <div id="chat" class="chat" aria-live="polite">
+        <div class="msg bot">Hi — I'm your Companion. How are you feeling today? Try typing "breath", "ground", "quiz", or tell me how you feel.</div>
+      </div>
+
+      <div class="input-row">
+        <input id="textIn" class="input" placeholder="Type a message or command (e.g., 'breath', 'mood: 6')" />
+        <button class="btn" id="sendBtn">Send</button>
+      </div>
+
+      <div class="footer">Child Companion • Local demo • Mood logs saved in browser</div>
+    </div>
+  </div>
+
+<script>
+/* ======= Data & utilities (mirrors your Python assistant data) ======= */
+const CRISIS_KEYWORDS = ["suicide","kill myself","end my life","i want to die","dont want to live","can't go on","cant go on","i will die","i'm going to kill myself","i want to end it","worthless","give up"];
+const supportive_templates = [
+  "I hear you. That sounds really tough — I'm here with you 💙.",
+  "Thank you for sharing that with me — that takes courage 🌟.",
+  "You aren't alone in this. Small steps are okay 🤝.",
+  "Let's try something together that might help right now 🌈."
+];
+const fun_facts = [
+  "Did you know? Octopuses have three hearts!",
+  "The Eiffel Tower can grow taller in summer because of heat!",
+  "Bananas are berries, but strawberries aren’t!",
+  "Honey never spoils — archaeologists found 3000-year-old honey still good!"
+];
+const riddles = {
+  "What has hands but can’t clap?":"A clock!",
+  "What has keys but can’t open locks?":"A piano!",
+  "What gets wetter the more it dries?":"A towel!"
+};
+const quiz_questions = [
+  ["What planet do we live on?","earth"],
+  ["What color is the sky on a clear day?","blue"],
+  ["How many legs does a spider have?","8"]
+];
+const fun_replies = {
+  "who made you":"I was programmed by the brilliant Vikrant Basak.",
+  "who are you":"Your AI assistant and digital buddy!",
+  "do you love me":"With all my algorithms, yes!",
+  "tell me a joke":"Why did the computer go to art school? Because it had a lot of bytes!"
+};
+
+let current_quiz_answer = null;
+let faceEl = document.getElementById('face');
+let chat = document.getElementById('chat');
+let mouth = document.getElementById('mouth');
+let eyeL = document.getElementById('eyeL'), eyeR = document.getElementById('eyeR');
+
+/* ======= face animations ======= */
+function blink() {
+  faceEl.classList.add('blink');
+  setTimeout(()=> faceEl.classList.remove('blink'), 140);
+}
+setInterval(blink, 4200 + Math.random()*3000); // periodic blink
+
+function setFaceMood(mood){
+  faceEl.classList.remove('happy','sad','neutral');
+  if(mood==='happy') faceEl.classList.add('happy');
+  else if(mood==='sad') faceEl.classList.add('sad');
+  else faceEl.classList.add('neutral');
+
+  // change mouth path visually for smile/neutral/sad
+  if(mood==='happy'){
+    mouth.setAttribute('d','M38 73 Q60 92 82 73'); // smile
+  } else if(mood==='sad'){
+    mouth.setAttribute('d','M38 80 Q60 64 82 80'); // sad curve
+  } else {
+    mouth.setAttribute('d','M38 75 Q60 88 82 75'); // relaxed
+  }
+}
+
+/* follow input focus to nod a little */
+document.getElementById('textIn').addEventListener('focus', ()=> {
+  faceEl.style.transform = 'translateY(-5px)';
+});
+document.getElementById('textIn').addEventListener('blur', ()=> {
+  faceEl.style.transform = '';
+});
+
+/* ======= chat helpers ======= */
+function appendBot(msg){ const d=document.createElement('div'); d.className='msg bot'; d.textContent=msg; chat.appendChild(d); chat.scrollTop=chat.scrollHeight; }
+function appendUser(msg){ const d=document.createElement('div'); d.className='msg user'; d.textContent=msg; chat.appendChild(d); chat.scrollTop=chat.scrollHeight; }
+
+/* detect crisis words */
+function detectCrisis(text){
+  const low=text.toLowerCase();
+  return CRISIS_KEYWORDS.some(k=> low.includes(k));
+}
+
+/* mood logging (localStorage) */
+function logMood(label, note=""){
+  const logs = JSON.parse(localStorage.getItem('mood_logs')||"[]");
+  logs.push({time:new Date().toISOString(), mood:label, note});
+  localStorage.setItem('mood_logs', JSON.stringify(logs));
+  return logs.length;
+}
+
+/* simple NLP-ish reply engine (keeps features similar to python agent) */
+function getSupportiveResponse(text){
+  const low = text.toLowerCase().trim();
+
+  // quick fun replies exact match
+  for(const k in fun_replies) if(low.includes(k)) return fun_replies[k];
+
+  // requests
+  if(low.includes("fact")) return randomPick(fun_facts);
+  if(low.includes("riddle")) {
+    const items = Object.keys(riddles);
+    const q = items[Math.floor(Math.random()*items.length)];
+    current_quiz_answer = riddles[q].toLowerCase();
+    return q + " (type your answer)";
+  }
+  if(low.includes("quiz") || low.includes("game")){
+    const q = randomPick(quiz_questions);
+    current_quiz_answer = q[1].toLowerCase();
+    return "Quiz time: " + q[0];
+  }
+  if(low.startsWith("mood:") || low.startsWith("mood ")) {
+    // parse mood rating
+    const digits = low.replace("mood:","").replace("mood","").trim().split(/\D+/).filter(Boolean);
+    if(digits.length) {
+      const v = Math.max(0, Math.min(10, parseInt(digits[0])));
+      logMood(v + "/10", text);
+      setFaceMood(v>=7 ? 'happy' : v>=4 ? 'neutral' : 'sad');
+      return `Thanks — logged mood ${v}/10. I've saved it locally.`;
+    }
+  }
+
+  if(low.includes("sad")||low.includes("depressed")||low.includes("hopeless")||low.includes("lonely")){
+    setFaceMood('sad');
+    return supportive_templates[0] + " Would you like to try a breathing exercise? Type 'breath' or click the Breath button.";
+  }
+  if(low.includes("angry")||low.includes("frustrated")){
+    setFaceMood('neutral');
+    return "Sounds like you're carrying a lot. Naming it can help. Want a calm exercise? Type 'breath'.";
+  }
+  if(low.includes("anxious")||low.includes("worried")||low.includes("panic")){
+    setFaceMood('neutral');
+    return "Try box breathing. Type 'breath' and I'll guide you.";
+  }
+  if(low.includes("happy")||low.includes("excited")||low.includes("good")){
+    setFaceMood('happy');
+    return "I love hearing that! What's something small that made you smile today?";
+  }
+
+  // answer quiz/riddle if expecting
+  if(current_quiz_answer){
+    if(low === current_quiz_answer || low.includes(current_quiz_answer)){
+      current_quiz_answer = null;
+      setFaceMood('happy');
+      return "🎉 Correct! Nice job!";
+    } else {
+      return "Not quite — try once more or type 'quiz' for a new question.";
+    }
+  }
+
+  // default
+  setFaceMood('neutral');
+  return "I may not understand everything, but I'm listening. Try 'breath', 'ground', 'quiz', or 'fact'.";
+}
+
+/* ======= UI commands (breath, ground, etc.) ======= */
+function doCommand(cmd){
+  const low = cmd.toLowerCase();
+  if(low==='breath'){
+    runBreath();
+    return;
+  }
+  if(low==='ground'){
+    runGround();
+    return;
+  }
+  if(low==='quiz'){
+    appendUser('quiz');
+    const reply = getSupportiveResponse('quiz');
+    appendBot(reply);
+    return;
+  }
+  if(low==='riddle'){
+    appendUser('riddle');
+    const reply = getSupportiveResponse('riddle');
+    appendBot(reply);
+    return;
+  }
+  if(low==='fact'){
+    appendUser('fact');
+    appendBot(getSupportiveResponse('fact'));
+    return;
+  }
+  if(low==='mood log'){
+    const logs = JSON.parse(localStorage.getItem('mood_logs')||"[]");
+    appendBot("Mood logs saved locally: " + (logs.length || 0) + " entries. (Open devtools console to view.)");
+    console.log("mood_logs:", logs);
+    return;
+  }
+  appendBot("Command not recognized.");
+}
+
+/* guided breath animation + chat guidance */
+async function runBreath(){
+  appendUser('breath');
+  appendBot("Let's do box breathing together: inhale 4s, hold 4s, exhale 4s, hold 4s. I'll guide you for 4 rounds.");
+  setFaceMood('neutral');
+  for(let i=0;i<4;i++){
+    appendBot("Inhale... 1 2 3 4");
+    await sleep(1400);
+    appendBot("Hold... 1 2 3 4");
+    await sleep(1100);
+    appendBot("Exhale... 1 2 3 4");
+    await sleep(1400);
+    appendBot("Hold... 1 2 3 4");
+    await sleep(1100);
+    blink();
+  }
+  appendBot("Nice work — how do you feel now? Reply with a number 0-10 or say 'better'.");
+}
+
+/* grounding steps */
+async function runGround(){
+  appendUser('ground');
+  appendBot("Let's do 5-4-3-2-1 grounding. I'll prompt you.");
+  const steps = [
+    "Name 5 things you can see.",
+    "Now name 4 things you can touch.",
+    "Name 3 things you can hear.",
+    "Name 2 things you can smell.",
+    "Name 1 thing you can taste or take a deep breath."
+  ];
+  for(const s of steps){
+    appendBot(s);
+    await sleep(1200);
+  }
+  appendBot("Take a deep breath. Do you feel a little calmer?");
+  setFaceMood('neutral');
+}
+
+/* helper */
+function sleep(ms){ return new Promise(res=>setTimeout(res,ms)); }
+function randomPick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+/* ======= event wiring ======= */
+document.getElementById('sendBtn').addEventListener('click', onSend);
+document.getElementById('textIn').addEventListener('keydown', (e)=>{
+  if(e.key==='Enter') onSend();
+});
+
+function onSend(){
+  const txt = document.getElementById('textIn').value.trim();
+  if(!txt) return;
+  appendUser(txt);
+  document.getElementById('textIn').value='';
+
+  // crisis detection
+  if(detectCrisis(txt)){
+    appendBot("I detect words that may mean you are in danger. If this is true, please contact local emergency services or a crisis helpline now.");
+    alert("Crisis words detected — seek immediate help. See console for helpline hints.");
+    console.warn("Crisis detected:", txt);
+    return;
+  }
+
+  // direct command-like triggers
+  const first = txt.split(/\s+/)[0].toLowerCase();
+  if(["start","breath","ground","suggest","mood","help","quiz","riddle","fact"].includes(first) || ["breath","ground","quiz","riddle","fact"].some(x=> txt.toLowerCase().includes(x))){
+    // handle command or let getSupportiveResponse handle
+  }
+
+  const resp = getSupportiveResponse(txt);
+  appendBot(resp);
+}
+
+/* initialize */
+setFaceMood('neutral');
+appendBot("Child Companion is online. I can chat, guide breathing, play quizzes or give fun facts. Try typing 'help'.");
+
+</script>
+</body>
+</html>

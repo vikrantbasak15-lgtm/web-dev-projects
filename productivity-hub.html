@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Focus Hub — Productivity Suite</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+  :root {
+    --bg: #fbf7f0;
+    --bg-elev: #ffffff;
+    --bg-sunken: #f2ece1;
+    --text: #2b2620;
+    --text-dim: #837a6c;
+    --border: #ecdfc9;
+    --accent: #ff6b5e;
+    --accent-soft: #ffe4df;
+    --ring-track: #f0e4d3;
+    --danger: #e2564a;
+    --good: #2fb88a;
+    --shadow: 0 1px 2px rgba(60,40,20,0.05), 0 10px 26px rgba(60,40,20,0.07);
+    --radius: 16px;
+    --mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --display: 'Baloo 2', var(--sans);
+    --cat-focus: #ff6b5e;
+    --cat-plan: #3aa1e0;
+    --cat-track: #2fb88a;
+    --cat-tools: #b57bff;
+    --cat-capture: #f4a731;
+  }
+  [data-theme="dark"] {
+    --bg: #191510;
+    --bg-elev: #231d16;
+    --bg-sunken: #14100b;
+    --text: #f3ecdf;
+    --text-dim: #a89d89;
+    --border: #382e21;
+    --accent: #ff8a72;
+    --accent-soft: #3d281f;
+    --ring-track: #2c2419;
+    --danger: #ff8f7f;
+    --good: #4fd6a6;
+    --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 10px 26px rgba(0,0,0,0.4);
+    --cat-focus: #ff8a72;
+    --cat-plan: #6cc0f5;
+    --cat-track: #4fd6a6;
+    --cat-tools: #cba3ff;
+    --cat-capture: #ffc866;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    transition: background .25s ease, color .25s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; }
+  ::selection { background: var(--accent-soft); }
+
+  .app { display: flex; min-height: 100vh; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: var(--bg-elev);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 20px 14px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px 22px 8px;
+  }
+  .brand-mark {
+    width: 30px; height: 30px;
+    border-radius: 9px;
+    background: conic-gradient(var(--accent) 0deg 270deg, var(--ring-track) 270deg 360deg);
+    flex-shrink: 0;
+  }
+  .brand-text { font-family: var(--display); font-weight: 700; letter-spacing: -0.01em; font-size: 16px; }
+  .brand-text small { display:block; font-family: var(--sans); font-weight: 600; color: var(--text-dim); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+
+  .nav-search { padding: 0 4px 12px; }
+  .nav-search .input { width: 100%; padding: 8px 12px; font-size: 12.5px; border-radius: 10px; }
+
+  .nav { display: flex; flex-direction: column; gap: 14px; flex: 1; overflow-y: auto; }
+  .nav-group { display: flex; flex-direction: column; gap: 2px; }
+  .nav-group-label {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--text-dim); padding: 0 10px 5px;
+  }
+  .nav-btn {
+    display: flex; align-items: center; gap: 10px;
+    border: none; background: transparent; color: var(--text-dim);
+    padding: 8px 10px; border-radius: 11px; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; text-align: left; transition: background .15s, color .15s;
+  }
+  .nav-btn:hover { background: var(--bg-sunken); color: var(--text); }
+  .nav-btn.active { background: var(--accent-soft); color: var(--accent); }
+  .nav-btn .ico {
+    width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 13px;
+    background: var(--bg-sunken); color: var(--text-dim);
+  }
+  .nav-btn.active .ico { background: var(--accent); color: #fff; }
+  .ico.c-focus { background: color-mix(in srgb, var(--cat-focus) 18%, transparent); color: var(--cat-focus); }
+  .ico.c-plan { background: color-mix(in srgb, var(--cat-plan) 18%, transparent); color: var(--cat-plan); }
+  .ico.c-track { background: color-mix(in srgb, var(--cat-track) 18%, transparent); color: var(--cat-track); }
+  .ico.c-tools { background: color-mix(in srgb, var(--cat-tools) 18%, transparent); color: var(--cat-tools); }
+  .ico.c-capture { background: color-mix(in srgb, var(--cat-capture) 18%, transparent); color: var(--cat-capture); }
+  .nav-btn.active .ico.c-focus, .nav-btn.active .ico.c-plan, .nav-btn.active .ico.c-track,
+  .nav-btn.active .ico.c-tools, .nav-btn.active .ico.c-capture { background: var(--accent); color: #fff; }
+  .nav-btn.hidden-by-filter { display: none; }
+  .nav-group.hidden-by-filter { display: none; }
+
+  .sidebar-foot {
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .theme-toggle {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg-sunken); border-radius: 10px; padding: 6px 10px;
+  }
+  .theme-toggle span { font-size: 12px; font-weight: 600; color: var(--text-dim); }
+  .switch { position: relative; width: 38px; height: 22px; }
+  .switch input { opacity:0; width:0; height:0; }
+  .slider {
+    position: absolute; inset: 0; background: var(--ring-track);
+    border-radius: 999px; cursor: pointer; transition: background .2s;
+  }
+  .slider::before {
+    content: ""; position: absolute; height: 16px; width: 16px; left: 3px; top: 3px;
+    background: var(--bg-elev); border-radius: 50%; transition: transform .2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+  input:checked + .slider { background: var(--accent); }
+  input:checked + .slider::before { transform: translateX(16px); }
+
+  /* ---------- Main ---------- */
+  .main { flex: 1; padding: 32px 40px; max-width: 980px; }
+  .view { display: none; }
+  .view.active { display: block; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px);} to { opacity:1; transform: translateY(0);} }
+
+  h1.page-title { font-family: var(--display); font-size: 24px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 4px; }
+  .page-sub { color: var(--text-dim); font-size: 13.5px; margin: 0 0 28px; }
+
+  .card {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow);
+  }
+
+  /* ---------- Pomodoro ---------- */
+  .pomo-wrap { display: flex; gap: 28px; flex-wrap: wrap; }
+  .pomo-ring-box { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .ring { position: relative; width: 220px; height: 220px; }
+  .ring svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+  .ring circle { fill: none; stroke-width: 10; }
+  .ring .track { stroke: var(--ring-track); }
+  .ring .prog { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
+  .ring-label {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .ring-time { font-family: var(--display); font-size: 36px; font-weight: 700; letter-spacing: -0.01em; }
+  .ring-mode { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); margin-top: 4px; font-weight: 700; }
+
+  .pomo-controls { display: flex; gap: 10px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--bg-sunken); color: var(--text);
+    padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer;
+    transition: background .15s, transform .1s, border-color .15s;
+  }
+  .btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.ghost { background: transparent; }
+
+  .mode-tabs { display: flex; gap: 6px; margin-bottom: 4px; }
+  .mode-tab {
+    border: 1px solid var(--border); background: transparent; color: var(--text-dim);
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .mode-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .pomo-side { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 14px; }
+  .stat-row { display: flex; gap: 12px; }
+  .stat {
+    flex: 1; background: var(--bg-sunken); border-radius: 10px; padding: 12px 14px;
+    border: 1px solid var(--border);
+  }
+  .stat .num { font-family: var(--mono); font-size: 20px; font-weight: 700; }
+  .stat .lab { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+  .queue-item { display:flex; justify-content: space-between; align-items:center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .queue-item:last-child { border-bottom: none; }
+
+  /* ---------- Generic list rows (tasks/habits) ---------- */
+  .toolbar { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+  .input, select, textarea {
+    background: var(--bg-sunken); border: 1px solid var(--border); color: var(--text);
+    padding: 10px 12px; border-radius: 10px; font-size: 13px; font-family: inherit;
+  }
+  .input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #taskInput { flex: 1; min-width: 180px; }
+
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .row {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .row.done .row-title { text-decoration: line-through; color: var(--text-dim); }
+  .checkbox {
+    width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--border);
+    cursor: pointer; flex-shrink: 0; display: flex; align-items:center; justify-content:center;
+    background: transparent; color: transparent; font-size: 12px;
+  }
+  .checkbox.checked { background: var(--good); border-color: var(--good); color: #fff; }
+  .row-title { flex: 1; font-size: 14px; font-weight: 600; }
+  .row-meta { font-size: 11.5px; color: var(--text-dim); }
+  .pill {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 3px 8px; border-radius: 999px; background: var(--bg-sunken); color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .pill.high { color: var(--danger); border-color: var(--danger); }
+  .pill.med { color: var(--accent); border-color: var(--accent); }
+  .icon-btn {
+    border: none; background: transparent; color: var(--text-dim); cursor: pointer;
+    font-size: 15px; padding: 4px 6px; border-radius: 6px;
+  }
+  .icon-btn:hover { color: var(--danger); background: var(--bg-sunken); }
+  .empty { text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 13.5px; }
+
+  /* ---------- Habits ---------- */
+  .habit-row { display: flex; align-items: center; gap: 14px; }
+  .habit-days { display: flex; gap: 6px; }
+  .day-dot {
+    width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--bg-sunken); cursor: pointer; font-size: 10px; font-weight: 700;
+    color: var(--text-dim); display:flex; align-items:center; justify-content:center;
+  }
+  .day-dot.on { background: var(--good); border-color: var(--good); color: #fff; }
+
+  /* ---------- Notes ---------- */
+  #notesArea { width: 100%; min-height: 400px; resize: vertical; line-height: 1.6; font-size: 14px; }
+  .notes-meta { display:flex; justify-content: space-between; color: var(--text-dim); font-size: 12px; margin-top: 8px; }
+
+  /* ---------- Settings ---------- */
+  .settings-grid { display: grid; gap: 16px; }
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 12px;
+  }
+  .setting-row .label { font-weight: 600; font-size: 13.5px; }
+  .setting-row .desc { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .num-input { width: 70px; text-align: center; }
+  .theme-swatches { display: flex; gap: 10px; }
+  .swatch {
+    width: 40px; height: 40px; border-radius: 10px; cursor: pointer; border: 2px solid transparent;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .swatch.light { background: #f4f1ea; color: #23201b; }
+  .swatch.dark { background: #17140f; color: #f1ece0; }
+  .swatch.active { border-color: var(--accent); }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 760px) {
+    .app { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: relative; flex-direction: row; align-items: center; overflow-x: auto; }
+    .brand { padding: 4px 10px; }
+    .nav { flex-direction: row; gap: 6px; overflow: visible; }
+    .nav-group { flex-direction: row; gap: 6px; }
+    .nav-group-label { display: none; }
+    .nav-search { display: none; }
+    .sidebar-foot { display: none; }
+    .main { padding: 20px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- Extra tools ---------- */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .kanban { display: flex; gap: 14px; flex-wrap: wrap; }
+  .kanban-col { flex: 1; min-width: 200px; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 12px; padding: 12px; min-height: 140px; }
+  .kanban-col h4 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-dim); }
+  .kanban-card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .kanban-card .kbtns { display: flex; gap: 4px; }
+  .progress-outer { background: var(--ring-track); border-radius: 999px; height: 10px; overflow: hidden; }
+  .progress-inner { background: var(--accent); height: 100%; transition: width .3s; }
+  .mood-grid, .clocks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+  .mood-day, .clock-card { background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
+  .mood-emojis { display: flex; gap: 4px; justify-content: center; margin-top: 6px; flex-wrap: wrap; }
+  .emoji-btn { border: 1px solid var(--border); background: var(--bg-elev); border-radius: 6px; padding: 4px 6px; cursor: pointer; font-size: 14px; }
+  .emoji-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+  .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 300px; }
+  .calc-btn { padding: 14px; font-size: 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-sunken); cursor: pointer; color: var(--text); }
+  .calc-btn.op { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .calc-display { font-family: var(--mono); font-size: 26px; text-align: right; padding: 16px; background: var(--bg-sunken); border-radius: 10px; margin-bottom: 12px; border: 1px solid var(--border); max-width: 300px; word-break: break-all; }
+  .swatches-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .color-swatch { width: 100px; height: 100px; border-radius: 10px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; font-family: var(--mono); font-size: 11px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); cursor: pointer; border: none; }
+  .lap-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 13px; }
+  .lap-item:last-child { border-bottom: none; }
+  .big-display { font-family: var(--mono); font-size: 48px; font-weight: 700; text-align: center; letter-spacing: -0.02em; }
+  .center-col { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .link-row { display: flex; align-items: center; gap: 10px; }
+  .link-row a { color: var(--accent); font-weight: 600; text-decoration: none; flex: 1; word-break: break-all; }
+  .link-row a:hover { text-decoration: underline; }
+  .journal-entry { border-bottom: 1px solid var(--border); padding: 12px 0; }
+  .journal-entry:last-child { border-bottom: none; }
+  .journal-date { font-size: 11px; color: var(--text-dim); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+  .range-row { display: flex; align-items: center; gap: 10px; }
+  .checks-row { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+  .checks-row label { display: flex; align-items: center; gap: 6px; }
+
+  /* ================= ANIMATION SYSTEM ================= */
+
+  html { scroll-behavior: smooth; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; border: 2px solid var(--bg); background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); background-clip: padding-box; }
+
+  /* Background ambience */
+  .app { position: relative; z-index: 1; }
+
+  /* Entrances */
+  @keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes softPop { 0% { opacity: 0; transform: scale(0.98) translateY(6px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+  .main { animation: riseIn .45s ease both; }
+  .view.active { animation: softPop .35s ease both; }
+  .view.active .card { animation: riseIn .4s ease both; animation-delay: .04s; }
+
+  /* Brand mark */
+  .brand-mark { transition: transform .4s cubic-bezier(.34,1.56,.64,1); }
+  .brand:hover .brand-mark { transform: rotate(18deg) scale(1.08); }
+
+  /* Interactive polish */
+  .nav-btn { position: relative; overflow: hidden; transition: background .2s ease, color .2s ease, transform .15s ease; }
+  .nav-btn:hover { transform: translateX(2px); }
+  .nav-btn.active { animation: none; box-shadow: inset 0 0 0 1px var(--accent-soft); }
+  .nav-btn .ico { display: inline-block; transition: transform .3s cubic-bezier(.34,1.56,.64,1); }
+  .nav-btn:hover .ico { transform: scale(1.2) rotate(-6deg); }
+
+  .card { transition: box-shadow .3s ease, transform .3s ease; }
+  .card:hover { box-shadow: 0 2px 4px rgba(30,25,15,0.08), 0 14px 32px rgba(30,25,15,0.1); }
+
+  .btn, .nav-btn, .checkbox, .day-dot, .icon-btn, .mode-tab, .calc-btn, .emoji-btn, .color-swatch, .swatch {
+    position: relative; overflow: hidden;
+  }
+  .btn { transition: background .18s ease, transform .12s cubic-bezier(.34,1.56,.64,1), border-color .18s ease, box-shadow .2s ease; }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(30,25,15,0.1); }
+  .btn:active { transform: translateY(0) scale(0.96); }
+  .btn.primary:hover { box-shadow: 0 8px 18px rgba(255,107,94,0.32); }
+
+  .ripple { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.45); transform: scale(0); animation: rippleOut .55s ease-out forwards; pointer-events: none; }
+  [data-theme="dark"] .ripple { background: rgba(255,255,255,0.18); }
+  @keyframes rippleOut { to { transform: scale(2.6); opacity: 0; } }
+
+  .checkbox { transition: transform .3s cubic-bezier(.34,1.56,.64,1), background .2s ease, border-color .2s ease; }
+  .checkbox.checked { animation: checkPop .35s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes checkPop { 0% { transform: scale(0.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  .row { transition: transform .2s ease, box-shadow .2s ease; }
+  .row:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(30,25,15,0.07); }
+
+  .day-dot, .emoji-btn, .color-swatch, .mode-tab { transition: transform .18s cubic-bezier(.34,1.56,.64,1), background .18s ease, border-color .18s ease; }
+  .day-dot:hover, .emoji-btn:hover, .color-swatch:hover { transform: translateY(-2px) scale(1.06); }
+  .day-dot.on { animation: checkPop .35s cubic-bezier(.34,1.56,.64,1); }
+  .mode-tab.active { animation: softPop .3s ease both; }
+
+  .stat { transition: transform .2s ease; }
+  .stat:hover { transform: translateY(-2px); }
+  .num { display: inline-block; }
+
+  /* Ring glow while running */
+  .ring.running .prog { filter: drop-shadow(0 0 6px var(--accent)); }
+
+  .switch .slider::before { transition: transform .25s cubic-bezier(.34,1.56,.64,1); }
+
+  .kanban-card { transition: transform .15s ease, box-shadow .15s ease; }
+  .kanban-card:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(30,25,15,0.1); }
+
+  .progress-inner { position: relative; overflow: hidden; }
+
+  /* Toasts */
+  .toast-stack {
+    position: fixed; bottom: 22px; right: 22px; z-index: 999;
+    display: flex; flex-direction: column; gap: 10px; align-items: flex-end;
+  }
+  .toast {
+    background: var(--bg-elev); border: 1px solid var(--border); color: var(--text);
+    padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    box-shadow: var(--shadow); display: flex; align-items: center; gap: 8px;
+    animation: toastIn .35s cubic-bezier(.22,1,.36,1) both;
+  }
+  .toast::before { content: "✓"; color: var(--good); font-weight: 800; }
+  .toast.leaving { animation: toastOut .3s ease forwards; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes toastOut { to { opacity: 0; transform: translateX(30px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .main, .view.active, .view.active .card {
+      animation: none !important;
+    }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="toast-stack" id="toastStack"></div>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div class="brand-text">Focus Hub<small>Productivity Suite</small></div>
+    </div>
+    <div class="nav-search">
+      <input type="text" id="navFilter" class="input" placeholder="Find a tool…">
+    </div>
+    <nav class="nav" id="navList">
+      <div class="nav-group" data-group="focus">
+        <div class="nav-group-label">Focus</div>
+        <button class="nav-btn active" data-view="pomodoro"><span class="ico c-focus">◷</span> Pomodoro</button>
+        <button class="nav-btn" data-view="stopwatch"><span class="ico c-focus">⏱</span> Stopwatch</button>
+        <button class="nav-btn" data-view="countdown"><span class="ico c-focus">⏳</span> Countdown</button>
+      </div>
+      <div class="nav-group" data-group="plan">
+        <div class="nav-group-label">Plan</div>
+        <button class="nav-btn" data-view="tasks"><span class="ico c-plan">☑</span> Tasks &amp; Scheduler</button>
+        <button class="nav-btn" data-view="kanban"><span class="ico c-plan">▤</span> Kanban Board</button>
+        <button class="nav-btn" data-view="goals"><span class="ico c-plan">◎</span> Goals</button>
+        <button class="nav-btn" data-view="habits"><span class="ico c-plan">◆</span> Habits</button>
+      </div>
+      <div class="nav-group" data-group="track">
+        <div class="nav-group-label">Track</div>
+        <button class="nav-btn" data-view="water"><span class="ico c-track">◐</span> Water Tracker</button>
+        <button class="nav-btn" data-view="mood"><span class="ico c-track">☺</span> Mood Tracker</button>
+        <button class="nav-btn" data-view="expenses"><span class="ico c-track">$</span> Expenses</button>
+        <button class="nav-btn" data-view="reading"><span class="ico c-track">▥</span> Reading List</button>
+      </div>
+      <div class="nav-group" data-group="tools">
+        <div class="nav-group-label">Tools</div>
+        <button class="nav-btn" data-view="calculator"><span class="ico c-tools">▦</span> Calculator</button>
+        <button class="nav-btn" data-view="converter"><span class="ico c-tools">⇄</span> Unit Converter</button>
+        <button class="nav-btn" data-view="worldclock"><span class="ico c-tools">🌐</span> World Clock</button>
+        <button class="nav-btn" data-view="password"><span class="ico c-tools">✱</span> Password Gen</button>
+        <button class="nav-btn" data-view="random"><span class="ico c-tools">?</span> Decision Maker</button>
+      </div>
+      <div class="nav-group" data-group="capture">
+        <div class="nav-group-label">Capture</div>
+        <button class="nav-btn" data-view="notes"><span class="ico c-capture">✎</span> Notes</button>
+        <button class="nav-btn" data-view="journal"><span class="ico c-capture">✒</span> Journal</button>
+        <button class="nav-btn" data-view="bookmarks"><span class="ico c-capture">☍</span> Bookmarks</button>
+        <button class="nav-btn" data-view="colors"><span class="ico c-capture">◈</span> Color Palette</button>
+      </div>
+      <div class="nav-group" data-group="general">
+        <button class="nav-btn" data-view="settings"><span class="ico">⚙</span> Settings</button>
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="theme-toggle">
+        <span>Dark mode</span>
+        <label class="switch">
+          <input type="checkbox" id="themeSwitch">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- POMODORO VIEW -->
+    <section class="view active" id="view-pomodoro">
+      <h1 class="page-title">Pomodoro Timer</h1>
+      <p class="page-sub">Focused work in intervals. Adjust lengths anytime in Settings.</p>
+      <div class="card pomo-wrap">
+        <div class="pomo-ring-box">
+          <div class="mode-tabs">
+            <button class="mode-tab active" data-mode="focus">Focus</button>
+            <button class="mode-tab" data-mode="short">Short break</button>
+            <button class="mode-tab" data-mode="long">Long break</button>
+          </div>
+          <div class="ring">
+            <svg viewBox="0 0 220 220">
+              <circle class="track" cx="110" cy="110" r="98"></circle>
+              <circle class="prog" id="ringProg" cx="110" cy="110" r="98"></circle>
+            </svg>
+            <div class="ring-label">
+              <div class="ring-time" id="ringTime">25:00</div>
+              <div class="ring-mode" id="ringMode">Focus session</div>
+            </div>
+          </div>
+          <div class="pomo-controls">
+            <button class="btn primary" id="startBtn">Start</button>
+            <button class="btn" id="pauseBtn">Pause</button>
+            <button class="btn ghost" id="resetBtn">Reset</button>
+          </div>
+        </div>
+        <div class="pomo-side">
+          <div class="stat-row">
+            <div class="stat"><div class="num" id="statCompleted">0</div><div class="lab">Sessions today</div></div>
+            <div class="stat"><div class="num" id="statFocusTime">0m</div><div class="lab">Focused time</div></div>
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:13px; margin-bottom:8px;">Up next</div>
+            <div class="queue-item"><span>1. Focus — 25 min</span><span class="pill">now</span></div>
+            <div class="queue-item"><span>2. Short break — 5 min</span><span class="pill">next</span></div>
+            <div class="queue-item"><span>3. Focus — 25 min</span><span class="pill">later</span></div>
+            <div class="queue-item"><span>4. Long break — 15 min</span><span class="pill">later</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TASKS VIEW -->
+    <section class="view" id="view-tasks">
+      <h1 class="page-title">Tasks &amp; Scheduler</h1>
+      <p class="page-sub">Add tasks with a due time and priority. Check them off as you go.</p>
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" id="taskInput" class="input" placeholder="What needs doing?">
+          <input type="datetime-local" id="taskTime" class="input">
+          <select id="taskPriority" class="input">
+            <option value="low">Low priority</option>
+            <option value="med">Medium priority</option>
+            <option value="high">High priority</option>
+          </select>
+          <button class="btn primary" id="addTaskBtn">Add task</button>
+        </div>
+        <div class="list" id="taskList"></div>
+      </div>
+    </section>
+
+    <!-- HABITS VIEW -->
+    <section class="view" id="view-habits">
+      <h1 class="page-title">Habit Tracker</h1>
+      <p class="page-sub">Tap a day to mark a habit complete for this week.</p>
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" id="habitInput" class="input" placeholder="New habit, e.g. Read 20 minutes" style="flex:1;">
+          <button class="btn primary" id="addHabitBtn">Add habit</button>
+        </div>
+        <div class="list" id="habitList"></div>
+      </div>
+    </section>
+
+    <!-- NOTES VIEW -->
+    <section class="view" id="view-notes">
+      <h1 class="page-title">Notes</h1>
+      <p class="page-sub">A quick scratchpad for the day. Notes stay for this session.</p>
+      <div class="card">
+        <textarea id="notesArea" placeholder="Start typing..."></textarea>
+        <div class="notes-meta">
+          <span id="notesCount">0 words</span>
+          <span>Autosaved to this session</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section class="view" id="view-settings">
+      <h1 class="page-title">Settings</h1>
+      <p class="page-sub">Tune the timer, appearance, and notifications.</p>
+      <div class="card settings-grid">
+
+        <div class="setting-row">
+          <div><div class="label">Appearance</div><div class="desc">Choose light or dark theme</div></div>
+          <div class="theme-swatches">
+            <div class="swatch light active" data-theme-choice="light" title="Light">☀</div>
+            <div class="swatch dark" data-theme-choice="dark" title="Dark">☾</div>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div><div class="label">Focus length</div><div class="desc">Minutes per focus session</div></div>
+          <input type="number" class="input num-input" id="setFocus" value="25" min="1" max="120">
+        </div>
+
+        <div class="setting-row">
+          <div><div class="label">Short break length</div><div class="desc">Minutes per short break</div></div>
+          <input type="number" class="input num-input" id="setShort" value="5" min="1" max="60">
+        </div>
+
+        <div class="setting-row">
+          <div><div class="label">Long break length</div><div class="desc">Minutes per long break, every 4th session</div></div>
+          <input type="number" class="input num-input" id="setLong" value="15" min="1" max="90">
+        </div>
+
+        <div class="setting-row">
+          <div><div class="label">Sound on completion</div><div class="desc">Play a chime when a timer ends</div></div>
+          <label class="switch">
+            <input type="checkbox" id="setSound" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div><div class="label">Auto-start next session</div><div class="desc">Move straight into the next timer without pressing start</div></div>
+          <label class="switch">
+            <input type="checkbox" id="setAutostart">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div><div class="label">Clear all data</div><div class="desc">Reset tasks, habits, notes, and stats for this session</div></div>
+          <button class="btn" id="clearAllBtn" style="border-color: var(--danger); color: var(--danger);">Clear everything</button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- STOPWATCH VIEW -->
+    <section class="view" id="view-stopwatch">
+      <h1 class="page-title">Stopwatch</h1>
+      <p class="page-sub">Track elapsed time and record laps.</p>
+      <div class="card center-col">
+        <div class="big-display" id="swDisplay">00:00.0</div>
+        <div class="pomo-controls">
+          <button class="btn primary" id="swStart">Start</button>
+          <button class="btn" id="swLap">Lap</button>
+          <button class="btn ghost" id="swReset">Reset</button>
+        </div>
+        <div style="width:100%; max-width:320px;" id="swLaps"></div>
+      </div>
+    </section>
+
+    <!-- COUNTDOWN VIEW -->
+    <section class="view" id="view-countdown">
+      <h1 class="page-title">Countdown Timer</h1>
+      <p class="page-sub">Set a custom countdown for anything — cooking, a break, a workout.</p>
+      <div class="card center-col">
+        <div class="toolbar">
+          <input type="number" class="input" id="cdMinutes" placeholder="Minutes" min="0" style="width:110px;">
+          <input type="number" class="input" id="cdSeconds" placeholder="Seconds" min="0" max="59" style="width:110px;">
+          <button class="btn primary" id="cdSet">Set</button>
+        </div>
+        <div class="big-display" id="cdDisplay">00:00</div>
+        <div class="pomo-controls">
+          <button class="btn primary" id="cdStart">Start</button>
+          <button class="btn" id="cdPause">Pause</button>
+          <button class="btn ghost" id="cdReset">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORLD CLOCK VIEW -->
+    <section class="view" id="view-worldclock">
+      <h1 class="page-title">World Clock</h1>
+      <p class="page-sub">Keep track of the time in cities that matter to you.</p>
+      <div class="card">
+        <div class="toolbar">
+          <select class="input" id="wcSelect">
+            <option value="Asia/Kolkata">Bengaluru</option>
+            <option value="America/New_York">New York</option>
+            <option value="America/Los_Angeles">Los Angeles</option>
+            <option value="Europe/London">London</option>
+            <option value="Europe/Paris">Paris</option>
+            <option value="Asia/Tokyo">Tokyo</option>
+            <option value="Asia/Singapore">Singapore</option>
+            <option value="Asia/Dubai">Dubai</option>
+            <option value="Australia/Sydney">Sydney</option>
+            <option value="UTC">UTC</option>
+          </select>
+          <button class="btn primary" id="wcAdd">Add clock</button>
+        </div>
+        <div class="clocks-grid" id="wcGrid"></div>
+      </div>
+    </section>
+
+    <!-- CALCULATOR VIEW -->
+    <section class="view" id="view-calculator">
+      <h1 class="page-title">Calculator</h1>
+      <p class="page-sub">A quick calculator for everyday math.</p>
+      <div class="card">
+        <div class="calc-display" id="calcDisplay">0</div>
+        <div class="calc-grid" id="calcGrid"></div>
+      </div>
+    </section>
+
+    <!-- UNIT CONVERTER VIEW -->
+    <section class="view" id="view-converter">
+      <h1 class="page-title">Unit Converter</h1>
+      <p class="page-sub">Convert length, weight, and temperature on the fly.</p>
+      <div class="card">
+        <div class="toolbar">
+          <select class="input" id="convCategory">
+            <option value="length">Length</option>
+            <option value="weight">Weight</option>
+            <option value="temp">Temperature</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div>
+            <input type="number" class="input" id="convFrom" placeholder="Value" style="width:100%; margin-bottom:8px;">
+            <select class="input" id="convFromUnit" style="width:100%;"></select>
+          </div>
+          <div>
+            <input type="text" class="input" id="convTo" placeholder="Result" readonly style="width:100%; margin-bottom:8px;">
+            <select class="input" id="convToUnit" style="width:100%;"></select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KANBAN VIEW -->
+    <section class="view" id="view-kanban">
+      <h1 class="page-title">Kanban Board</h1>
+      <p class="page-sub">Move work across To Do, In Progress, and Done.</p>
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" class="input" id="kanbanInput" placeholder="New card title" style="flex:1;">
+          <button class="btn primary" id="kanbanAdd">Add card</button>
+        </div>
+        <div class="kanban">
+          <div class="kanban-col"><h4>To do</h4><div id="kanbanTodo"></div></div>
+          <div class="kanban-col"><h4>In progress</h4><div id="kanbanDoing"></div></div>
+          <div class="kanban-col"><h4>Done</h4><div id="kanbanDone"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPENSES VIEW -->
+    <section class="view" id="view-expenses">
+      <h1 class="page-title">Expense Tracker</h1>
+      <p class="page-sub">Log spending and keep an eye on the running total.</p>
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" class="input" id="expName" placeholder="Description" style="flex:1;">
+          <input type="number" class="input" id="expAmount" placeholder="Amount" style="width:120px;">
+          <select class="input" id="expCategory">
+            <option>Food</option><option>Transport</option><option>Bills</option>
+            <option>Shopping</option><option>Other</option>
+          </select>
+          <button class="btn primary" id="expAdd">Add expense</button>
+        </div>
+        <div class="stat-row" style="margin-bottom:16px;">
+          <div class="stat"><div class="num" id="expTotal">0</div><div class="lab">Total spent</div></div>
+        </div>
+        <div class="list" id="expList"></div>
+      </div>
+    </section>
+
+    <!-- WATER TRACKER VIEW -->
+    <section class="view" id="view-water">
+      <h1 class="page-title">Water Tracker</h1>
+      <p class="page-sub">Stay on top of your daily hydration goal.</p>
+      <div class="card center-col">
+        <div class="big-display" id="waterCount">0 / 8</div>
+        <div class="progress-outer" style="width:100%; max-width:320px;"><div class="progress-inner" id="waterBar" style="width:0%;"></div></div>
+        <div class="pomo-controls">
+          <button class="btn" id="waterMinus">− Glass</button>
+          <button class="btn primary" id="waterPlus">+ Glass</button>
+          <button class="btn ghost" id="waterReset">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MOOD TRACKER VIEW -->
+    <section class="view" id="view-mood">
+      <h1 class="page-title">Mood Tracker</h1>
+      <p class="page-sub">Log how you're feeling each day of the week.</p>
+      <div class="card">
+        <div class="mood-grid" id="moodGrid"></div>
+      </div>
+    </section>
+
+    <!-- GOALS VIEW -->
+    <section class="view" id="view-goals">
+      <h1 class="page-title">Goals</h1>
+      <p class="page-sub">Set goals and track progress toward them.</p>
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" class="input" id="goalInput" placeholder="New goal" style="flex:1;">
+          <button class="btn primary" id="goalAdd">Add goal</button>
+        </div>
+        <div class="list" id="goalList"></div>
+      </div>
+    </section>
+
+    <!-- READING LIST VIEW -->
+    <section class="view" id="view-reading">
+      <h1 class="page-title">Reading List</h1>
+      <p class="page-sub">Keep track of what you want to read, are reading, and have finished.</p>
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" class="input" id="bookTitle" placeholder="Book title" style="flex:1;">
+          <input type="text" class="input" id="bookAuthor" placeholder="Author" style="flex:1;">
+          <button class="btn primary" id="bookAdd">Add book</button>
+        </div>
+        <div class="list" id="bookList"></div>
+      </div>
+    </section>
+
+    <!-- PASSWORD GENERATOR VIEW -->
+    <section class="view" id="view-password">
+      <h1 class="page-title">Password Generator</h1>
+      <p class="page-sub">Generate a strong, random password.</p>
+      <div class="card center-col" style="align-items: stretch; max-width: 420px;">
+        <div class="calc-display" id="pwDisplay" style="text-align:center;">••••••••••••</div>
+        <div class="range-row">
+          <span style="font-size:12px; color:var(--text-dim); min-width:70px;">Length</span>
+          <input type="range" id="pwLength" min="6" max="32" value="16" style="flex:1;">
+          <span id="pwLengthVal" style="font-family:var(--mono); font-size:13px;">16</span>
+        </div>
+        <div class="checks-row">
+          <label><input type="checkbox" id="pwUpper" checked> Uppercase</label>
+          <label><input type="checkbox" id="pwLower" checked> Lowercase</label>
+          <label><input type="checkbox" id="pwNumbers" checked> Numbers</label>
+          <label><input type="checkbox" id="pwSymbols"> Symbols</label>
+        </div>
+        <div class="pomo-controls">
+          <button class="btn primary" id="pwGenerate">Generate</button>
+          <button class="btn" id="pwCopy">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RANDOM DECISION MAKER VIEW -->
+    <section class="view" id="view-random">
+      <h1 class="page-title">Decision Maker</h1>
+      <p class="page-sub">Can't decide? Flip a coin, roll a die, or pick from your own list.</p>
+      <div class="card center-col">
+        <div class="big-display" id="randomResult">?</div>
+        <div class="pomo-controls">
+          <button class="btn" id="coinFlip">Flip a coin</button>
+          <button class="btn" id="diceRoll">Roll a die</button>
+        </div>
+        <div class="toolbar" style="width:100%; max-width:420px;">
+          <input type="text" class="input" id="pickerInput" placeholder="Comma-separated options (e.g. Pizza, Sushi, Tacos)" style="flex:1;">
+          <button class="btn primary" id="pickerGo">Pick one</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOOKMARKS VIEW -->
+    <section class="view" id="view-bookmarks">
+      <h1 class="page-title">Bookmarks</h1>
+      <p class="page-sub">Save quick links you come back to often.</p>
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" class="input" id="bmTitle" placeholder="Title" style="flex:1;">
+          <input type="text" class="input" id="bmUrl" placeholder="https://example.com" style="flex:2;">
+          <button class="btn primary" id="bmAdd">Add link</button>
+        </div>
+        <div class="list" id="bmList"></div>
+      </div>
+    </section>
+
+    <!-- JOURNAL VIEW -->
+    <section class="view" id="view-journal">
+      <h1 class="page-title">Journal</h1>
+      <p class="page-sub">Write a dated entry whenever something's worth remembering.</p>
+      <div class="card">
+        <textarea class="input" id="journalInput" placeholder="What's on your mind today?" style="width:100%; min-height:100px; margin-bottom:10px;"></textarea>
+        <button class="btn primary" id="journalAdd" style="margin-bottom:18px;">Save entry</button>
+        <div id="journalList"></div>
+      </div>
+    </section>
+
+    <!-- COLOR PALETTE VIEW -->
+    <section class="view" id="view-colors">
+      <h1 class="page-title">Color Palette Generator</h1>
+      <p class="page-sub">Generate a random 5-color palette. Click a swatch to copy its hex code.</p>
+      <div class="card">
+        <button class="btn primary" id="paletteGen" style="margin-bottom:16px;">Generate palette</button>
+        <div class="swatches-row" id="paletteRow"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- State (in-memory only) ---------------- */
+  const state = {
+    theme: "light",
+    settings: { focus: 25, short: 5, long: 15, sound: true, autostart: false },
+    pomo: { mode: "focus", remaining: 25 * 60, total: 25 * 60, running: false, timerId: null, completed: 0, focusSeconds: 0 },
+    tasks: [],
+    habits: [],
+    notes: ""
+  };
+
+  /* ---------------- Navigation ---------------- */
+  const navBtns = document.querySelectorAll(".nav-btn");
+  navBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      navBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + btn.dataset.view).classList.add("active");
+    });
+  });
+
+  const navFilter = document.getElementById("navFilter");
+  navFilter.addEventListener("input", () => {
+    const q = navFilter.value.trim().toLowerCase();
+    document.querySelectorAll(".nav-group").forEach(group => {
+      let anyVisible = false;
+      group.querySelectorAll(".nav-btn").forEach(btn => {
+        const match = !q || btn.textContent.toLowerCase().includes(q);
+        btn.classList.toggle("hidden-by-filter", !match);
+        if (match) anyVisible = true;
+      });
+      group.classList.toggle("hidden-by-filter", !anyVisible);
+    });
+  });
+
+  /* ---------------- Theme ---------------- */
+  const themeSwitch = document.getElementById("themeSwitch");
+  const swatches = document.querySelectorAll(".swatch");
+
+  function applyTheme(theme) {
+    state.theme = theme;
+    document.body.setAttribute("data-theme", theme);
+    themeSwitch.checked = theme === "dark";
+    swatches.forEach(s => s.classList.toggle("active", s.dataset.themeChoice === theme));
+  }
+  themeSwitch.addEventListener("change", () => applyTheme(themeSwitch.checked ? "dark" : "light"));
+  swatches.forEach(s => s.addEventListener("click", () => applyTheme(s.dataset.themeChoice)));
+
+  /* ---------------- Pomodoro ---------------- */
+  const ringProg = document.getElementById("ringProg");
+  const ringTime = document.getElementById("ringTime");
+  const ringMode = document.getElementById("ringMode");
+  const startBtn = document.getElementById("startBtn");
+  const pauseBtn = document.getElementById("pauseBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const modeTabs = document.querySelectorAll(".mode-tab");
+  const statCompleted = document.getElementById("statCompleted");
+  const statFocusTime = document.getElementById("statFocusTime");
+
+  const RING_CIRC = 2 * Math.PI * 98;
+  ringProg.style.strokeDasharray = RING_CIRC;
+
+  const modeLabels = { focus: "Focus session", short: "Short break", long: "Long break" };
+
+  function modeSeconds(mode) {
+    return state.settings[mode === "focus" ? "focus" : mode === "short" ? "short" : "long"] * 60;
+  }
+
+  function setMode(mode, resetRunning) {
+    state.pomo.mode = mode;
+    state.pomo.total = modeSeconds(mode);
+    state.pomo.remaining = state.pomo.total;
+    if (resetRunning) {
+      state.pomo.running = false;
+      clearInterval(state.pomo.timerId);
+    }
+    modeTabs.forEach(t => t.classList.toggle("active", t.dataset.mode === mode));
+    ringMode.textContent = modeLabels[mode];
+    renderRing();
+  }
+
+  function renderRing() {
+    const frac = state.pomo.remaining / state.pomo.total;
+    ringProg.style.strokeDashoffset = RING_CIRC * (1 - frac);
+    const m = Math.floor(state.pomo.remaining / 60).toString().padStart(2, "0");
+    const s = Math.floor(state.pomo.remaining % 60).toString().padStart(2, "0");
+    ringTime.textContent = m + ":" + s;
+  }
+
+  function tick() {
+    if (state.pomo.remaining <= 0) {
+      clearInterval(state.pomo.timerId);
+      state.pomo.running = false;
+      document.querySelector(".ring").classList.remove("running");
+      if (state.pomo.mode === "focus") {
+        state.pomo.completed++;
+        state.pomo.focusSeconds += state.pomo.total;
+        statCompleted.textContent = state.pomo.completed;
+        statFocusTime.textContent = Math.round(state.pomo.focusSeconds / 60) + "m";
+      }
+      chime();
+      const next = state.pomo.mode === "focus"
+        ? (state.pomo.completed % 4 === 0 ? "long" : "short")
+        : "focus";
+      setMode(next, false);
+      if (state.settings.autostart) startTimer();
+      return;
+    }
+    if (state.pomo.mode === "focus") state.pomo.focusSeconds += 1;
+    state.pomo.remaining -= 1;
+    renderRing();
+  }
+
+  function startTimer() {
+    if (state.pomo.running) return;
+    state.pomo.running = true;
+    state.pomo.timerId = setInterval(tick, 1000);
+    document.querySelector(".ring").classList.add("running");
+  }
+  function pauseTimer() {
+    state.pomo.running = false;
+    clearInterval(state.pomo.timerId);
+    document.querySelector(".ring").classList.remove("running");
+  }
+  function resetTimer() {
+    pauseTimer();
+    state.pomo.remaining = state.pomo.total;
+    renderRing();
+  }
+
+  function chime() {
+    if (!state.settings.sound) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = 660;
+      g.gain.setValueAtTime(0.15, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+      o.start(); o.stop(ctx.currentTime + 0.6);
+    } catch (e) { /* audio unavailable, ignore */ }
+  }
+
+  startBtn.addEventListener("click", startTimer);
+  pauseBtn.addEventListener("click", pauseTimer);
+  resetBtn.addEventListener("click", resetTimer);
+  modeTabs.forEach(t => t.addEventListener("click", () => setMode(t.dataset.mode, true)));
+
+  /* ---------------- Tasks ---------------- */
+  const taskInput = document.getElementById("taskInput");
+  const taskTime = document.getElementById("taskTime");
+  const taskPriority = document.getElementById("taskPriority");
+  const taskList = document.getElementById("taskList");
+
+  function renderTasks() {
+    taskList.innerHTML = "";
+    if (state.tasks.length === 0) {
+      taskList.innerHTML = '<div class="empty">No tasks yet — add your first one above.</div>';
+      return;
+    }
+    const sorted = [...state.tasks].sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+    sorted.forEach(task => {
+      const row = document.createElement("div");
+      row.className = "row" + (task.done ? " done" : "");
+      const timeStr = task.time ? new Date(task.time).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "No due time";
+      row.innerHTML = `
+        <button class="checkbox ${task.done ? "checked" : ""}" aria-label="Toggle complete">${task.done ? "✓" : ""}</button>
+        <div style="flex:1;">
+          <div class="row-title">${escapeHtml(task.title)}</div>
+          <div class="row-meta">${timeStr}</div>
+        </div>
+        <span class="pill ${task.priority}">${task.priority}</span>
+        <button class="icon-btn" aria-label="Delete task">✕</button>
+      `;
+      row.querySelector(".checkbox").addEventListener("click", () => {
+        task.done = !task.done;
+        renderTasks();
+      });
+      row.querySelector(".icon-btn").addEventListener("click", () => {
+        state.tasks = state.tasks.filter(t => t.id !== task.id);
+        renderTasks();
+      });
+      taskList.appendChild(row);
+    });
+  }
+
+  function addTask() {
+    const title = taskInput.value.trim();
+    if (!title) return;
+    state.tasks.push({
+      id: Date.now() + Math.random(),
+      title,
+      time: taskTime.value,
+      priority: taskPriority.value,
+      done: false
+    });
+    taskInput.value = "";
+    taskTime.value = "";
+    renderTasks();
+    toast("Task added");
+  }
+  document.getElementById("addTaskBtn").addEventListener("click", addTask);
+  taskInput.addEventListener("keydown", e => { if (e.key === "Enter") addTask(); });
+
+  /* ---------------- Habits ---------------- */
+  const habitInput = document.getElementById("habitInput");
+  const habitList = document.getElementById("habitList");
+  const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
+
+  function renderHabits() {
+    habitList.innerHTML = "";
+    if (state.habits.length === 0) {
+      habitList.innerHTML = '<div class="empty">No habits yet — add one to start tracking your week.</div>';
+      return;
+    }
+    state.habits.forEach(habit => {
+      const row = document.createElement("div");
+      row.className = "row habit-row";
+      const dotsHtml = DAYS.map((d, i) =>
+        `<button class="day-dot ${habit.days[i] ? "on" : ""}" data-i="${i}">${d}</button>`
+      ).join("");
+      row.innerHTML = `
+        <div style="flex:1;"><div class="row-title">${escapeHtml(habit.name)}</div></div>
+        <div class="habit-days">${dotsHtml}</div>
+        <button class="icon-btn" aria-label="Delete habit">✕</button>
+      `;
+      row.querySelectorAll(".day-dot").forEach(dot => {
+        dot.addEventListener("click", () => {
+          const i = Number(dot.dataset.i);
+          habit.days[i] = !habit.days[i];
+          renderHabits();
+        });
+      });
+      row.querySelector(".icon-btn").addEventListener("click", () => {
+        state.habits = state.habits.filter(h => h.id !== habit.id);
+        renderHabits();
+      });
+      habitList.appendChild(row);
+    });
+  }
+
+  function addHabit() {
+    const name = habitInput.value.trim();
+    if (!name) return;
+    state.habits.push({ id: Date.now() + Math.random(), name, days: [false,false,false,false,false,false,false] });
+    habitInput.value = "";
+    renderHabits();
+    toast("Habit added");
+  }
+  document.getElementById("addHabitBtn").addEventListener("click", addHabit);
+  habitInput.addEventListener("keydown", e => { if (e.key === "Enter") addHabit(); });
+
+  /* ---------------- Notes ---------------- */
+  const notesArea = document.getElementById("notesArea");
+  const notesCount = document.getElementById("notesCount");
+  notesArea.addEventListener("input", () => {
+    state.notes = notesArea.value;
+    const words = state.notes.trim() ? state.notes.trim().split(/\s+/).length : 0;
+    notesCount.textContent = words + " word" + (words === 1 ? "" : "s");
+  });
+
+  /* ---------------- Settings ---------------- */
+  const setFocus = document.getElementById("setFocus");
+  const setShort = document.getElementById("setShort");
+  const setLong = document.getElementById("setLong");
+  const setSound = document.getElementById("setSound");
+  const setAutostart = document.getElementById("setAutostart");
+  const clearAllBtn = document.getElementById("clearAllBtn");
+
+  function applySettingsChange() {
+    state.settings.focus = Math.max(1, Number(setFocus.value) || 25);
+    state.settings.short = Math.max(1, Number(setShort.value) || 5);
+    state.settings.long = Math.max(1, Number(setLong.value) || 15);
+    state.settings.sound = setSound.checked;
+    state.settings.autostart = setAutostart.checked;
+    if (!state.pomo.running) setMode(state.pomo.mode, false);
+  }
+  [setFocus, setShort, setLong].forEach(el => el.addEventListener("change", applySettingsChange));
+  setSound.addEventListener("change", applySettingsChange);
+  setAutostart.addEventListener("change", applySettingsChange);
+
+  clearAllBtn.addEventListener("click", () => {
+    if (!confirm("Clear all tasks, habits, notes, and stats for this session?")) return;
+    state.tasks = [];
+    state.habits = [];
+    state.notes = "";
+    notesArea.value = "";
+    notesCount.textContent = "0 words";
+    state.pomo.completed = 0;
+    state.pomo.focusSeconds = 0;
+    statCompleted.textContent = "0";
+    statFocusTime.textContent = "0m";
+    renderTasks();
+    renderHabits();
+    toast("Everything cleared");
+  });
+
+  /* ---------------- Utils ---------------- */
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  /* ---------------- Toasts ---------------- */
+  const toastStack = document.getElementById("toastStack");
+  function toast(message) {
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = message;
+    toastStack.appendChild(el);
+    setTimeout(() => {
+      el.classList.add("leaving");
+      setTimeout(() => el.remove(), 320);
+    }, 2200);
+  }
+
+  /* ---------------- Ripple effect (global) ---------------- */
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest(".btn, .nav-btn, .checkbox, .day-dot, .icon-btn, .mode-tab, .calc-btn, .emoji-btn, .color-swatch, .swatch");
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const span = document.createElement("span");
+    span.className = "ripple";
+    span.style.width = span.style.height = size + "px";
+    span.style.left = (e.clientX - rect.left - size / 2) + "px";
+    span.style.top = (e.clientY - rect.top - size / 2) + "px";
+    el.appendChild(span);
+    setTimeout(() => span.remove(), 600);
+  });
+
+  /* ================= STOPWATCH ================= */
+  const sw = { running: false, elapsed: 0, startTs: 0, timerId: null, laps: [] };
+  const swDisplay = document.getElementById("swDisplay");
+  const swLapsBox = document.getElementById("swLaps");
+  function fmtStopwatch(ms) {
+    const cs = Math.floor((ms % 1000) / 100);
+    const s = Math.floor(ms / 1000) % 60;
+    const m = Math.floor(ms / 60000);
+    return String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0") + "." + cs;
+  }
+  function renderSw() { swDisplay.textContent = fmtStopwatch(sw.elapsed); }
+  function renderLaps() {
+    swLapsBox.innerHTML = sw.laps.map((l,i) => `<div class="lap-item"><span>Lap ${i+1}</span><span>${fmtStopwatch(l)}</span></div>`).join("");
+  }
+  document.getElementById("swStart").addEventListener("click", () => {
+    if (sw.running) return;
+    sw.running = true;
+    sw.startTs = Date.now() - sw.elapsed;
+    sw.timerId = setInterval(() => { sw.elapsed = Date.now() - sw.startTs; renderSw(); }, 100);
+  });
+  document.getElementById("swLap").addEventListener("click", () => {
+    if (!sw.running) return;
+    sw.laps.unshift(sw.elapsed);
+    renderLaps();
+  });
+  document.getElementById("swReset").addEventListener("click", () => {
+    sw.running = false; clearInterval(sw.timerId);
+    sw.elapsed = 0; sw.laps = [];
+    renderSw(); renderLaps();
+  });
+
+  /* ================= COUNTDOWN TIMER ================= */
+  const cd = { total: 0, remaining: 0, running: false, timerId: null };
+  const cdDisplay = document.getElementById("cdDisplay");
+  function renderCd() {
+    const m = Math.floor(cd.remaining / 60).toString().padStart(2,"0");
+    const s = Math.floor(cd.remaining % 60).toString().padStart(2,"0");
+    cdDisplay.textContent = m + ":" + s;
+  }
+  document.getElementById("cdSet").addEventListener("click", () => {
+    const mins = Number(document.getElementById("cdMinutes").value) || 0;
+    const secs = Number(document.getElementById("cdSeconds").value) || 0;
+    cd.total = mins * 60 + secs;
+    cd.remaining = cd.total;
+    cd.running = false; clearInterval(cd.timerId);
+    renderCd();
+  });
+  document.getElementById("cdStart").addEventListener("click", () => {
+    if (cd.running || cd.remaining <= 0) return;
+    cd.running = true;
+    cd.timerId = setInterval(() => {
+      cd.remaining -= 1;
+      if (cd.remaining <= 0) {
+        cd.remaining = 0; cd.running = false;
+        clearInterval(cd.timerId);
+        chime();
+      }
+      renderCd();
+    }, 1000);
+  });
+  document.getElementById("cdPause").addEventListener("click", () => { cd.running = false; clearInterval(cd.timerId); });
+  document.getElementById("cdReset").addEventListener("click", () => {
+    cd.running = false; clearInterval(cd.timerId);
+    cd.remaining = cd.total; renderCd();
+  });
+
+  /* ================= WORLD CLOCK ================= */
+  const worldClocks = [];
+  const wcGrid = document.getElementById("wcGrid");
+  function renderClocks() {
+    wcGrid.innerHTML = worldClocks.map((tz, i) => {
+      let time = "--:--:--";
+      try { time = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date()); } catch(e){}
+      return `<div class="clock-card"><div style="font-weight:700; font-size:12.5px; margin-bottom:6px;">${tz.split("/").pop().replace("_"," ")}</div><div style="font-family:var(--mono); font-size:18px;">${time}</div><button class="icon-btn" data-i="${i}" style="margin-top:4px;">Remove</button></div>`;
+    }).join("") || '<div class="empty">No clocks added yet.</div>';
+    wcGrid.querySelectorAll(".icon-btn").forEach(b => b.addEventListener("click", () => {
+      worldClocks.splice(Number(b.dataset.i), 1);
+      renderClocks();
+    }));
+  }
+  document.getElementById("wcAdd").addEventListener("click", () => {
+    const tz = document.getElementById("wcSelect").value;
+    if (!worldClocks.includes(tz)) worldClocks.push(tz);
+    renderClocks();
+  });
+  setInterval(renderClocks, 1000);
+
+  /* ================= CALCULATOR ================= */
+  const calcDisplay = document.getElementById("calcDisplay");
+  const calcGrid = document.getElementById("calcGrid");
+  let calcExpr = "";
+  const calcButtons = ["7","8","9","/","4","5","6","*","1","2","3","-","0",".","C","+","="];
+  calcButtons.forEach(label => {
+    const btn = document.createElement("button");
+    btn.className = "calc-btn" + (["/","*","-","+","=","C"].includes(label) ? " op" : "");
+    btn.textContent = label;
+    btn.style.gridColumn = label === "=" ? "span 2" : "";
+    btn.addEventListener("click", () => {
+      if (label === "C") { calcExpr = ""; }
+      else if (label === "=") {
+        try {
+          if (/^[0-9+\-*/.\s]+$/.test(calcExpr)) calcExpr = String(Function('"use strict"; return (' + calcExpr + ")")());
+          else calcExpr = "Error";
+        } catch (e) { calcExpr = "Error"; }
+      } else { calcExpr = (calcExpr === "Error" ? "" : calcExpr) + label; }
+      calcDisplay.textContent = calcExpr || "0";
+    });
+    calcGrid.appendChild(btn);
+  });
+
+  /* ================= UNIT CONVERTER ================= */
+  const convUnits = {
+    length: { m: 1, km: 1000, cm: 0.01, mile: 1609.34, foot: 0.3048, inch: 0.0254 },
+    weight: { kg: 1, g: 0.001, lb: 0.453592, oz: 0.0283495, ton: 1000 },
+    temp: { celsius: "c", fahrenheit: "f", kelvin: "k" }
+  };
+  const convCategory = document.getElementById("convCategory");
+  const convFromUnit = document.getElementById("convFromUnit");
+  const convToUnit = document.getElementById("convToUnit");
+  const convFrom = document.getElementById("convFrom");
+  const convTo = document.getElementById("convTo");
+  function populateConvUnits() {
+    const cat = convCategory.value;
+    const keys = Object.keys(convUnits[cat]);
+    convFromUnit.innerHTML = keys.map(k => `<option value="${k}">${k}</option>`).join("");
+    convToUnit.innerHTML = keys.map(k => `<option value="${k}">${k}</option>`).join("");
+    convToUnit.selectedIndex = Math.min(1, keys.length - 1);
+  }
+  function tempToCelsius(v, u) { return u === "celsius" ? v : u === "fahrenheit" ? (v - 32) * 5/9 : v - 273.15; }
+  function celsiusToTemp(c, u) { return u === "celsius" ? c : u === "fahrenheit" ? c * 9/5 + 32 : c + 273.15; }
+  function doConvert() {
+    const cat = convCategory.value;
+    const val = Number(convFrom.value);
+    if (isNaN(val)) { convTo.value = ""; return; }
+    const fu = convFromUnit.value, tu = convToUnit.value;
+    let result;
+    if (cat === "temp") result = celsiusToTemp(tempToCelsius(val, fu), tu);
+    else result = val * convUnits[cat][fu] / convUnits[cat][tu];
+    convTo.value = Number(result.toFixed(4));
+  }
+  convCategory.addEventListener("change", () => { populateConvUnits(); doConvert(); });
+  [convFrom, convFromUnit, convToUnit].forEach(el => el.addEventListener("input", doConvert));
+  populateConvUnits();
+
+  /* ================= KANBAN ================= */
+  const kanbanState = { todo: [], doing: [], done: [] };
+  function renderKanban() {
+    const cols = { todo: document.getElementById("kanbanTodo"), doing: document.getElementById("kanbanDoing"), done: document.getElementById("kanbanDone") };
+    const order = ["todo","doing","done"];
+    order.forEach(col => {
+      cols[col].innerHTML = kanbanState[col].map((card, i) => {
+        const idx = order.indexOf(col);
+        const leftBtn = idx > 0 ? `<button class="icon-btn" data-act="left" data-col="${col}" data-i="${i}">←</button>` : "";
+        const rightBtn = idx < 2 ? `<button class="icon-btn" data-act="right" data-col="${col}" data-i="${i}">→</button>` : "";
+        return `<div class="kanban-card"><span>${escapeHtml(card)}</span><span class="kbtns">${leftBtn}${rightBtn}<button class="icon-btn" data-act="del" data-col="${col}" data-i="${i}">✕</button></span></div>`;
+      }).join("") || '<div class="empty" style="padding:14px 4px;">Empty</div>';
+    });
+    document.querySelectorAll("#view-kanban .icon-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const col = btn.dataset.col, i = Number(btn.dataset.i), act = btn.dataset.act;
+        const order2 = ["todo","doing","done"];
+        const card = kanbanState[col][i];
+        if (act === "del") kanbanState[col].splice(i, 1);
+        else {
+          const dir = act === "left" ? -1 : 1;
+          const targetCol = order2[order2.indexOf(col) + dir];
+          kanbanState[col].splice(i, 1);
+          kanbanState[targetCol].push(card);
+        }
+        renderKanban();
+      });
+    });
+  }
+  document.getElementById("kanbanAdd").addEventListener("click", () => {
+    const input = document.getElementById("kanbanInput");
+    if (!input.value.trim()) return;
+    kanbanState.todo.push(input.value.trim());
+    input.value = "";
+    renderKanban();
+  });
+
+  /* ================= EXPENSES ================= */
+  const expenses = [];
+  const expList = document.getElementById("expList");
+  const expTotal = document.getElementById("expTotal");
+  function renderExpenses() {
+    expList.innerHTML = expenses.map((e, i) => `
+      <div class="row"><div style="flex:1;"><div class="row-title">${escapeHtml(e.name)}</div><div class="row-meta">${e.category}</div></div><span class="pill">${e.amount.toFixed(2)}</span><button class="icon-btn" data-i="${i}">✕</button></div>
+    `).join("") || '<div class="empty">No expenses logged yet.</div>';
+    expTotal.textContent = expenses.reduce((s,e) => s + e.amount, 0).toFixed(2);
+    expList.querySelectorAll(".icon-btn").forEach(b => b.addEventListener("click", () => {
+      expenses.splice(Number(b.dataset.i), 1);
+      renderExpenses();
+    }));
+  }
+  document.getElementById("expAdd").addEventListener("click", () => {
+    const name = document.getElementById("expName").value.trim();
+    const amount = Number(document.getElementById("expAmount").value);
+    if (!name || !amount) return;
+    expenses.push({ name, amount, category: document.getElementById("expCategory").value });
+    document.getElementById("expName").value = "";
+    document.getElementById("expAmount").value = "";
+    renderExpenses();
+    toast("Expense logged");
+  });
+
+  /* ================= WATER TRACKER ================= */
+  const water = { count: 0, goal: 8 };
+  const waterCount = document.getElementById("waterCount");
+  const waterBar = document.getElementById("waterBar");
+  function renderWater() {
+    waterCount.textContent = water.count + " / " + water.goal;
+    waterBar.style.width = Math.min(100, (water.count / water.goal) * 100) + "%";
+  }
+  document.getElementById("waterPlus").addEventListener("click", () => { water.count++; renderWater(); });
+  document.getElementById("waterMinus").addEventListener("click", () => { water.count = Math.max(0, water.count - 1); renderWater(); });
+  document.getElementById("waterReset").addEventListener("click", () => { water.count = 0; renderWater(); });
+
+  /* ================= MOOD TRACKER ================= */
+  const moodDays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  const moods = ["😀","🙂","😐","🙁","😢"];
+  const moodState = moodDays.map(() => null);
+  const moodGrid = document.getElementById("moodGrid");
+  function renderMood() {
+    moodGrid.innerHTML = moodDays.map((d, i) => `
+      <div class="mood-day"><div style="font-weight:700; font-size:12px;">${d}</div>
+      <div class="mood-emojis">${moods.map((m, j) => `<button class="emoji-btn ${moodState[i] === j ? "active" : ""}" data-i="${i}" data-j="${j}">${m}</button>`).join("")}</div></div>
+    `).join("");
+    moodGrid.querySelectorAll(".emoji-btn").forEach(b => b.addEventListener("click", () => {
+      moodState[Number(b.dataset.i)] = Number(b.dataset.j);
+      renderMood();
+    }));
+  }
+
+  /* ================= GOALS ================= */
+  const goals = [];
+  const goalList = document.getElementById("goalList");
+  function renderGoals() {
+    goalList.innerHTML = goals.map((g, i) => `
+      <div class="row" style="flex-direction:column; align-items:stretch; gap:8px;">
+        <div style="display:flex; justify-content:space-between;"><span class="row-title">${escapeHtml(g.name)}</span><button class="icon-btn" data-i="${i}">✕</button></div>
+        <div class="progress-outer"><div class="progress-inner" style="width:${g.progress}%;"></div></div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn ghost" data-act="dec" data-i="${i}" style="padding:4px 10px;">−10%</button>
+          <span class="row-meta">${g.progress}%</span>
+          <button class="btn ghost" data-act="inc" data-i="${i}" style="padding:4px 10px;">+10%</button>
+        </div>
+      </div>
+    `).join("") || '<div class="empty">No goals yet — add one above.</div>';
+    goalList.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
+      const i = Number(b.dataset.i);
+      goals[i].progress = Math.max(0, Math.min(100, goals[i].progress + (b.dataset.act === "inc" ? 10 : -10)));
+      renderGoals();
+    }));
+    goalList.querySelectorAll(".icon-btn").forEach(b => b.addEventListener("click", () => {
+      goals.splice(Number(b.dataset.i), 1);
+      renderGoals();
+    }));
+  }
+  document.getElementById("goalAdd").addEventListener("click", () => {
+    const input = document.getElementById("goalInput");
+    if (!input.value.trim()) return;
+    goals.push({ name: input.value.trim(), progress: 0 });
+    input.value = "";
+    renderGoals();
+    toast("Goal added");
+  });
+
+  /* ================= READING LIST ================= */
+  const books = [];
+  const bookList = document.getElementById("bookList");
+  function renderBooks() {
+    bookList.innerHTML = books.map((b, i) => `
+      <div class="row"><div style="flex:1;"><div class="row-title">${escapeHtml(b.title)}</div><div class="row-meta">${escapeHtml(b.author || "Unknown author")}</div></div>
+      <select class="input" data-i="${i}" style="padding:6px 8px; font-size:12px;">
+        <option value="want" ${b.status==="want"?"selected":""}>Want to read</option>
+        <option value="reading" ${b.status==="reading"?"selected":""}>Reading</option>
+        <option value="done" ${b.status==="done"?"selected":""}>Finished</option>
+      </select>
+      <button class="icon-btn" data-del="${i}">✕</button></div>
+    `).join("") || '<div class="empty">No books yet — add one above.</div>';
+    bookList.querySelectorAll("select").forEach(s => s.addEventListener("change", () => { books[Number(s.dataset.i)].status = s.value; }));
+    bookList.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => { books.splice(Number(b.dataset.del), 1); renderBooks(); }));
+  }
+  document.getElementById("bookAdd").addEventListener("click", () => {
+    const title = document.getElementById("bookTitle").value.trim();
+    if (!title) return;
+    books.push({ title, author: document.getElementById("bookAuthor").value.trim(), status: "want" });
+    document.getElementById("bookTitle").value = "";
+    document.getElementById("bookAuthor").value = "";
+    renderBooks();
+    toast("Book added to list");
+  });
+
+  /* ================= PASSWORD GENERATOR ================= */
+  const pwLength = document.getElementById("pwLength");
+  const pwLengthVal = document.getElementById("pwLengthVal");
+  const pwDisplay = document.getElementById("pwDisplay");
+  pwLength.addEventListener("input", () => { pwLengthVal.textContent = pwLength.value; });
+  function generatePassword() {
+    const sets = [];
+    if (document.getElementById("pwUpper").checked) sets.push("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+    if (document.getElementById("pwLower").checked) sets.push("abcdefghijklmnopqrstuvwxyz");
+    if (document.getElementById("pwNumbers").checked) sets.push("0123456789");
+    if (document.getElementById("pwSymbols").checked) sets.push("!@#$%^&*()_+-=[]{}");
+    if (sets.length === 0) { pwDisplay.textContent = "Pick at least one option"; return; }
+    const all = sets.join("");
+    let pw = "";
+    for (let i = 0; i < Number(pwLength.value); i++) pw += all[Math.floor(Math.random() * all.length)];
+    pwDisplay.textContent = pw;
+  }
+  document.getElementById("pwGenerate").addEventListener("click", generatePassword);
+  document.getElementById("pwCopy").addEventListener("click", () => {
+    navigator.clipboard && navigator.clipboard.writeText(pwDisplay.textContent).catch(() => {});
+    toast("Password copied");
+  });
+
+  /* ================= DECISION MAKER ================= */
+  const randomResult = document.getElementById("randomResult");
+  document.getElementById("coinFlip").addEventListener("click", () => {
+    randomResult.textContent = Math.random() < 0.5 ? "Heads" : "Tails";
+  });
+  document.getElementById("diceRoll").addEventListener("click", () => {
+    randomResult.textContent = String(1 + Math.floor(Math.random() * 6));
+  });
+  document.getElementById("pickerGo").addEventListener("click", () => {
+    const opts = document.getElementById("pickerInput").value.split(",").map(s => s.trim()).filter(Boolean);
+    if (opts.length === 0) return;
+    randomResult.textContent = opts[Math.floor(Math.random() * opts.length)];
+  });
+
+  /* ================= BOOKMARKS ================= */
+  const bookmarks = [];
+  const bmList = document.getElementById("bmList");
+  function renderBookmarks() {
+    bmList.innerHTML = bookmarks.map((b, i) => `
+      <div class="row link-row"><a href="${escapeHtml(b.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(b.title)}</a><button class="icon-btn" data-i="${i}">✕</button></div>
+    `).join("") || '<div class="empty">No bookmarks yet — add your first link.</div>';
+    bmList.querySelectorAll(".icon-btn").forEach(b => b.addEventListener("click", () => { bookmarks.splice(Number(b.dataset.i), 1); renderBookmarks(); }));
+  }
+  document.getElementById("bmAdd").addEventListener("click", () => {
+    const title = document.getElementById("bmTitle").value.trim();
+    let url = document.getElementById("bmUrl").value.trim();
+    if (!title || !url) return;
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    bookmarks.unshift({ title, url });
+    document.getElementById("bmTitle").value = "";
+    document.getElementById("bmUrl").value = "";
+    renderBookmarks();
+    toast("Bookmark saved");
+  });
+
+  /* ================= JOURNAL ================= */
+  const journalEntries = [];
+  const journalList = document.getElementById("journalList");
+  function renderJournal() {
+    journalList.innerHTML = journalEntries.map(e => `
+      <div class="journal-entry"><div class="journal-date">${e.date}</div><div>${escapeHtml(e.text)}</div></div>
+    `).join("") || '<div class="empty">No entries yet — write your first one above.</div>';
+  }
+  document.getElementById("journalAdd").addEventListener("click", () => {
+    const area = document.getElementById("journalInput");
+    if (!area.value.trim()) return;
+    journalEntries.unshift({ date: new Date().toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }), text: area.value.trim() });
+    area.value = "";
+    renderJournal();
+    toast("Entry saved");
+  });
+
+  /* ================= COLOR PALETTE ================= */
+  const paletteRow = document.getElementById("paletteRow");
+  function renderPalette() {
+    const colors = Array.from({ length: 5 }, () => "#" + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0"));
+    paletteRow.innerHTML = colors.map(c => `<button class="color-swatch" style="background:${c};" data-c="${c}">${c}</button>`).join("");
+    paletteRow.querySelectorAll(".color-swatch").forEach(sw => sw.addEventListener("click", () => {
+      navigator.clipboard && navigator.clipboard.writeText(sw.dataset.c).catch(() => {});
+      toast(sw.dataset.c + " copied");
+    }));
+  }
+  document.getElementById("paletteGen").addEventListener("click", renderPalette);
+
+  /* ---------------- Init ---------------- */
+  setMode("focus", true);
+  renderTasks();
+  renderHabits();
+  renderSw();
+  renderCd();
+  renderClocks();
+  renderKanban();
+  renderExpenses();
+  renderWater();
+  renderMood();
+  renderGoals();
+  renderBooks();
+  renderBookmarks();
+  renderJournal();
+  renderPalette();
+  generatePassword();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Humanoid Gamepad Controller</title>
+<style>
+  body {
+    margin: 0;
+    background: linear-gradient(180deg, #050505, #000);
+    color: #00ffcc;
+    font-family: monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+
+  .panel {
+    width: 480px;
+    border: 2px solid #00ffcc;
+    padding: 20px;
+    box-shadow: 0 0 30px #00ffcc;
+    background: rgba(0,0,0,0.9);
+  }
+
+  h1 {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+
+  .status {
+    text-align: center;
+    margin-bottom: 15px;
+    font-size: 18px;
+  }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    margin: 8px 0;
+  }
+
+  .label {
+    color: #aaa;
+  }
+
+  .value {
+    color: #0f0;
+  }
+
+  .log {
+    margin-top: 15px;
+    height: 120px;
+    overflow-y: auto;
+    border: 1px solid #00ffcc;
+    padding: 6px;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<div class="panel">
+  <h1>🎮 HUMANOID GAMEPAD</h1>
+
+  <div class="status">
+    Gamepad: <span id="padStatus">DISCONNECTED</span><br>
+    Command: <span id="cmd">IDLE</span>
+  </div>
+
+  <div class="row">
+    <span class="label">Left Stick X</span>
+    <span class="value" id="lx">0.00</span>
+  </div>
+  <div class="row">
+    <span class="label">Left Stick Y</span>
+    <span class="value" id="ly">0.00</span>
+  </div>
+
+  <div class="log" id="log"></div>
+</div>
+
+<script>
+let gamepadIndex = null;
+let lastCommand = "IDLE";
+
+const padStatus = document.getElementById("padStatus");
+const cmdText = document.getElementById("cmd");
+const logBox = document.getElementById("log");
+const lxText = document.getElementById("lx");
+const lyText = document.getElementById("ly");
+
+function log(msg) {
+  logBox.innerHTML += msg + "<br>";
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+function sendCommand(cmd) {
+  if (cmd !== lastCommand) {
+    lastCommand = cmd;
+    cmdText.textContent = cmd;
+    log("CMD → " + cmd);
+
+    // REAL SYSTEM:
+    // socket.send(cmd);
+  }
+}
+
+window.addEventListener("gamepadconnected", e => {
+  gamepadIndex = e.gamepad.index;
+  padStatus.textContent = "CONNECTED";
+  padStatus.style.color = "#0f0";
+  log("Gamepad connected");
+});
+
+window.addEventListener("gamepaddisconnected", () => {
+  gamepadIndex = null;
+  padStatus.textContent = "DISCONNECTED";
+  padStatus.style.color = "#f00";
+  sendCommand("STOP");
+  log("Gamepad disconnected");
+});
+
+function updateGamepad() {
+  if (gamepadIndex === null) return;
+
+  const gp = navigator.getGamepads()[gamepadIndex];
+  if (!gp) return;
+
+  const lx = gp.axes[0];   // left stick X
+  const ly = gp.axes[1];   // left stick Y
+
+  lxText.textContent = lx.toFixed(2);
+  lyText.textContent = ly.toFixed(2);
+
+  const deadzone = 0.2;
+
+  if (gp.buttons[0].pressed) {
+    sendCommand("JUMP"); // A / X button
+  }
+  else if (ly < -deadzone) {
+    sendCommand("FORWARD");
+  }
+  else if (ly > deadzone) {
+    sendCommand("BACKWARD");
+  }
+  else if (lx < -deadzone) {
+    sendCommand("LEFT");
+  }
+  else if (lx > deadzone) {
+    sendCommand("RIGHT");
+  }
+  else {
+    sendCommand("STOP");
+  }
+}
+
+function loop() {
+  updateGamepad();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>

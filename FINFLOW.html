@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinFlow - Personal Finance Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#0d0f14;
+  --bg2:#13161e;
+  --bg3:#1a1e28;
+  --bg4:#232838;
+  --surface:#1e2330;
+  --surface2:#252b3b;
+  --border:#2e3448;
+  --border2:#3a4060;
+  --text:#e8ecf4;
+  --text2:#9aa0b8;
+  --text3:#5c6480;
+  --accent:#52c97d; /* Green accent as default for finance */
+  --accent2:#2da85e;
+  --accent-glow:rgba(82,201,125,0.15);
+  --red:#f06a6a;
+  --green:#52c97d;
+  --yellow:#f5a623;
+  --purple:#b07ef0;
+  --pink:#f07ec8;
+  --cyan:#52d4e0;
+  --blue:#6c8ef5;
+  --shadow:0 4px 24px rgba(0,0,0,0.4);
+  --shadow-sm:0 2px 8px rgba(0,0,0,0.3);
+  --radius:10px;
+  --radius-sm:6px;
+  --radius-lg:14px;
+  --font:'DM Sans',sans-serif;
+  --mono:'DM Mono',monospace;
+}
+
+[data-theme="light"]{
+  --bg:#f0fm2f7;
+  --bg:#f0f2f7;
+  --bg2:#e6e9f0;
+  --bg3:#dde0ea;
+  --bg4:#d0d4e0;
+  --surface:#ffffff;
+  --surface2:#f5f6fa;
+  --border:#d8dbe8;
+  --border2:#c4c8d8;
+  --text:#1a1e2e;
+  --text2:#4a5068;
+  --text3:#8a90a8;
+  --accent:#2da85e;
+  --accent2:#1e7b41;
+  --accent-glow:rgba(45,168,94,0.12);
+  --red:#e04a4a;
+  --green:#2da85e;
+  --yellow:#d48a10;
+  --purple:#8f5ed0;
+  --pink:#d45ea8;
+  --cyan:#20b0bc;
+  --blue:#4f6ee0;
+  --shadow:0 4px 20px rgba(0,0,0,0.1);
+  --shadow-sm:0 2px 8px rgba(0,0,0,0.08);
+}
+
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  overflow-x:hidden;
+  transition:background .3s,color .3s;
+}
+
+/* HEADER */
+header{
+  background:var(--bg2);
+  border-bottom:1px solid var(--border);
+  padding:0 24px;
+  height:58px;
+  display:flex;
+  align-items:center;
+  gap:16px;
+  position:sticky;
+  top:0;
+  z-index:100;
+  flex-shrink:0;
+}
+
+.logo{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  font-weight:600;
+  font-size:16px;
+  letter-spacing:-0.3px;
+  color:var(--text);
+  text-decoration:none;
+}
+
+.logo-icon{
+  width:28px;height:28px;
+  background:var(--accent);
+  border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+
+.logo-icon svg{width:16px;height:16px;fill:white}
+
+.header-spacer{flex:1}
+.header-actions{display:flex;align-items:center;gap:8px}
+
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 13px;
+  border-radius:var(--radius-sm);
+  font-family:var(--font);
+  font-size:13px;
+  font-weight:500;
+  cursor:pointer;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text2);
+  transition:all .15s;
+  white-space:nowrap;
+}
+
+.btn:hover{background:var(--bg3);border-color:var(--border2);color:var(--text)}
+.btn svg{width:15px;height:15px;flex-shrink:0}
+
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.btn-danger-outline{border-color:var(--red);color:var(--red);background:transparent}
+.btn-danger-outline:hover{background:var(--red);color:#fff}
+
+.btn-icon{
+  padding:7px;
+  border-radius:var(--radius-sm);
+  background:transparent;
+  border:1px solid transparent;
+  color:var(--text2);
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .15s;
+}
+.btn-icon:hover{background:var(--bg3);border-color:var(--border);color:var(--text)}
+.btn-icon svg{width:18px;height:18px}
+
+/* THEME TOGGLE */
+.theme-toggle{position:relative;width:40px;height:22px;cursor:pointer}
+.theme-toggle input{position:absolute;opacity:0;width:0;height:0}
+.toggle-track{width:40px;height:22px;background:var(--bg3);border:1px solid var(--border2);border-radius:11px;position:relative;transition:all .25s;display:flex;align-items:center}
+.toggle-thumb{position:absolute;width:16px;height:16px;background:var(--accent);border-radius:50%;top:50%;transform:translateY(-50%);left:3px;transition:left .25s cubic-bezier(0.34,1.56,0.64,1);display:flex;align-items:center;justify-content:center}
+.theme-toggle input:checked~.toggle-track .toggle-thumb{left:19px}
+
+/* MAIN LAYOUT */
+.dashboard-grid{
+  display:grid;
+  grid-template-columns:repeat(12, 1fr);
+  gap:16px;
+  padding:24px;
+  flex:1;
+}
+
+/* CARDS AND WIDGETS */
+.widget{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:20px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+
+.col-12{grid-column:span 12}
+.col-8{grid-column:span 8}
+.col-4{grid-column:span 4}
+.col-6{grid-column:span 6}
+.col-3{grid-column:span 3}
+
+/* METRICS CUBES */
+.metric-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px;
+  position:relative;
+  overflow:hidden;
+}
+.metric-bar{position:absolute;top:0;left:0;width:4px;height:100%}
+.metric-title{font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text3);font-weight:600;margin-bottom:6px}
+.metric-value{font-size:24px;font-weight:600;font-family:var(--mono)}
+
+/* MODULE HEADINGS */
+.widget-title{
+  font-size:14px;
+  font-weight:600;
+  color:var(--text);
+  display:flex;
+  align-items:center;
+  justify-content:between;
+  justify-content:space-between;
+}
+
+/* TABLES & LISTS */
+.list-container{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  overflow-y:auto;
+  max-height:320px;
+  scrollbar-width:thin;
+}
+
+.item-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 14px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  transition:all 0.15s;
+}
+.item-row:hover{border-color:var(--border2);transform:translateY(-1px)}
+
+.item-meta{display:flex;flex-direction:column;gap:3px}
+.item-title{font-size:13px;font-weight:500;color:var(--text)}
+.item-subtitle{font-size:11px;color:var(--text3)}
+.item-amount{font-family:var(--mono);font-size:13px;font-weight:600}
+
+/* VISUAL CHARTS (PURE HTML/CSS) */
+.chart-container{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin-top:8px;
+}
+.bar-chart-row{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  font-size:12px;
+}
+.bar-label{width:80px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-wrapper{flex:1;height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width 0.4s ease}
+.bar-val{width:50px;text-align:right;font-family:var(--mono);color:var(--text2)}
+
+/* PROGRESS BAR */
+.progress-container{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.progress-track{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.progress-fill-bar{height:100%;background:var(--accent);transition:width 0.3s}
+
+/* MODAL OVERLAY */
+.modal-overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.6);
+  backdrop-filter:blur(4px);
+  z-index:200;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s;
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--bg2);
+  border:1px solid var(--border2);
+  border-radius:var(--radius-lg);
+  padding:24px;
+  width:100%;
+  max-width:420px;
+  box-shadow:var(--shadow);
+}
+.modal h2{font-size:16px;font-weight:600;margin-bottom:16px;color:var(--text)}
+
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:11px;font-weight:600;color:var(--text3);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:6px}
+.form-input,.form-select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font);font-size:13px;padding:8px 12px;outline:none;transition:border-color .15s}
+.form-input:focus,.form-select:focus{border-color:var(--accent)}
+
+.modal-footer{display:flex;align-items:center;gap:10px;margin-top:20px;justify-content:flex-end}
+
+/* TAG PILLS FOR CATEGORIES */
+.tag{font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px;font-family:var(--mono);text-transform:uppercase;display:inline-block;width:max-content}
+
+/* TOAST */
+.toast-wrap{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:400;pointer-events:none}
+.toast{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:12px 16px;font-size:13px;color:var(--text);box-shadow:var(--shadow);display:flex;align-items:center;gap:8px;transform:translateX(110%);transition:transform .25s cubic-bezier(0.34,1.56,0.64,1);pointer-events:all}
+.toast.show{transform:none}
+.toast.success{border-left:4px solid var(--green)}
+.toast.info{border-left:4px solid var(--blue)}
+
+/* RESPONSIVE */
+@media(max-width:1024px){
+  .col-8, .col-4, .col-6, .col-3{grid-column:span 12}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#">
+    <span class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    </span>
+    FinFlow
+  </a>
+  <span style="color:var(--border2);font-size:14px">›</span>
+  <span style="font-size:14px; font-weight:500;">Personal Wealth Workspace</span>
+  <div class="header-spacer"></div>
+  <div class="header-actions">
+    <button class="btn btn-primary" onclick="openModal('txModal')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add Transaction
+    </button>
+    <label class="theme-toggle" title="Toggle theme">
+      <input type="checkbox" id="themeToggle" onchange="toggleTheme(this)">
+      <div class="toggle-track">
+        <div class="toggle-thumb">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" width="10" height="10"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        </div>
+      </div>
+    </label>
+  </div>
+</header>
+
+<div class="dashboard-grid">
+  <div class="col-3 metric-card">
+    <div class="metric-bar" style="background:var(--blue)"></div>
+    <div class="metric-title">Total Inflows</div>
+    <div class="metric-value" id="mIncome">$0.00</div>
+  </div>
+  <div class="col-3 metric-card">
+    <div class="metric-bar" style="background:var(--red)"></div>
+    <div class="metric-title">Total Outflows</div>
+    <div class="metric-value" id="mExpenses">$0.00</div>
+  </div>
+  <div class="col-3 metric-card">
+    <div class="metric-bar" style="background:var(--green)"></div>
+    <div class="metric-title">Net Cash Flow</div>
+    <div class="metric-value" id="mNet">$0.00</div>
+  </div>
+  <div class="col-3 metric-card">
+    <div class="metric-bar" style="background:var(--yellow)"></div>
+    <div class="metric-title">Savings Velocity</div>
+    <div class="metric-value" id="mSavingsRate">0%</div>
+  </div>
+
+  <div class="col-8 widget">
+    <div class="widget-title">
+      <span>📜 Central Ledger</span>
+      <span style="font-size:12px; color:var(--text3); font-weight:normal;">Double click structural row to remove entry</span>
+    </div>
+    <div class="list-container" id="ledgerContainer">
+      </div>
+  </div>
+
+  <div class="col-4 widget">
+    <div class="widget-title">📊 Expense Distribution</div>
+    <div class="chart-container" id="categoryChart">
+      </div>
+  </div>
+
+  <div class="col-6 widget">
+    <div class="widget-title">
+      <span>🎯 Capital Allocation Targets</span>
+      <button class="btn" style="padding:4px 8px; font-size:11px" onclick="openModal('targetModal')">+ Target</button>
+    </div>
+    <div class="list-container" id="targetsContainer">
+      </div>
+  </div>
+
+  <div class="col-6 widget">
+    <div class="widget-title">
+      <span>📅 Upcoming Structural Liabilities</span>
+      <button class="btn" style="padding:4px 8px; font-size:11px" onclick="openModal('billModal')">+ Liability</button>
+    </div>
+    <div class="list-container" id="billsContainer">
+      </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="txModal" onclick="closeModalOnBg(event,'txModal')">
+  <div class="modal">
+    <h2>Post Structural Transaction Ledger</h2>
+    <div class="form-group">
+      <label>Description/Vendor</label>
+      <input type="text" class="form-input" id="txDesc" placeholder="e.g., Target Corp, Salary Allocation">
+    </div>
+    <div class="form-group">
+      <label>Flow Type</label>
+      <select class="form-select" id="txType">
+        <option value="expense">Debit Allocation (Expense)</option>
+        <option value="income">Credit Allocation (Income)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>System Classification Category</label>
+      <select class="form-select" id="txCategory">
+        <option value="Housing">Housing</option>
+        <option value="Inflow">Inflow Monies</option>
+        <option value="Food">Food & Dynamic Groceries</option>
+        <option value="Transport">Transport & Mobility</option>
+        <option value="Leisure">Leisure & Discretionary</option>
+        <option value="Utilities">Utilities & Infrastructure</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Quantum Balance (Amount)</label>
+      <input type="number" class="form-input" id="txAmount" placeholder="0.00" step="0.01">
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('txModal')">Abort</button>
+      <button class="btn btn-primary" onclick="commitTransaction()">Commit Entry</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="targetModal" onclick="closeModalOnBg(event,'targetModal')">
+  <div class="modal">
+    <h2>Establish Funding Target</h2>
+    <div class="form-group">
+      <label>Target Core Node Name</label>
+      <input type="text" class="form-input" id="tgtName" placeholder="e.g., Contingency Fund">
+    </div>
+    <div class="form-group">
+      <label>Required Allocation Capital</label>
+      <input type="number" class="form-input" id="tgtGoal" placeholder="5000.00">
+    </div>
+    <div class="form-group">
+      <label>Current Transferred Assets</label>
+      <input type="number" class="form-input" id="tgtCurrent" placeholder="1200.00">
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('targetModal')">Abort</button>
+      <button class="btn btn-primary" onclick="commitTarget()">Instantiate Goal</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="billModal" onclick="closeModalOnBg(event,'billModal')">
+  <div class="modal">
+    <h2>Record Recurring Structural Liability</h2>
+    <div class="form-group">
+      <label>Obligation Context</label>
+      <input type="text" class="form-input" id="billName" placeholder="e.g., AWS Cloud Hosting Engine">
+    </div>
+    <div class="form-group">
+      <label>Structural Cost Assessment</label>
+      <input type="number" class="form-input" id="billAmount" placeholder="0.00">
+    </div>
+    <div class="form-group">
+      <label>Cycle Dynamic Threshold Date</label>
+      <input type="date" class="form-input" id="billDate">
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('billModal')">Abort</button>
+      <button class="btn btn-primary" onclick="commitBill()">Register Obligation</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ─── INITIAL APP CORE DATA ARCHITECTURE ──────────────────────────────────────
+let transactions = [
+  { id: 't1', desc: 'Enterprise Mainframe Payroll', type: 'income', category: 'Inflow', amount: 4850.00, date: '2026-06-01' },
+  { id: 't2', desc: 'Central Real Estate Lease Payment', type: 'expense', category: 'Housing', amount: 1400.00, date: '2026-06-02' },
+  { id: 't3', desc: 'Whole Foods Supply Intake', type: 'expense', category: 'Food', amount: 245.80, date: '2026-06-04' },
+  { id: 't4', desc: 'Urban Energy Power Grid Grid', type: 'expense', category: 'Utilities', amount: 112.50, date: '2026-06-05' },
+  { id: 't5', desc: 'High-Speed Quantum Data Comm Network', type: 'expense', category: 'Utilities', amount: 89.99, date: '2026-06-06' },
+  { id: 't6', desc: 'Discretionary Dining and Cocktails', type: 'expense', category: 'Leisure', amount: 120.00, date: '2026-06-08' }
+];
+
+let targets = [
+  { id: 'g1', name: 'Emergency Liquidity Runway', current: 4200, goal: 10000 },
+  { id: 'g2', name: 'Hardware Infrastructure Overhaul', current: 1500, goal: 3000 }
+];
+
+let liabilities = [
+  { id: 'b1', name: 'Premium Workspace Cloud Framework', amount: 14.99, date: '2026-06-15', dynamicState: false },
+  { id: 'b2', name: 'Health Matrix Premium Contribution', amount: 210.00, date: '2026-06-18', dynamicState: false }
+];
+
+const CATEGORY_STYLE_MAP = {
+  'Housing': 'var(--purple)',
+  'Inflow': 'var(--green)',
+  'Food': 'var(--yellow)',
+  'Transport': 'var(--cyan)',
+  'Leisure': 'var(--pink)',
+  'Utilities': 'var(--blue)'
+};
+
+// ─── RENDERING & ANALYTIC COMPILES ──────────────────────────────────────────
+function renderDashboard() {
+  const ledger = document.getElementById('ledgerContainer');
+  ledger.innerHTML = '';
+
+  let totalIncome = 0;
+  let totalExpenses = 0;
+  let categoryTally = {};
+
+  // Compute Metrics & Map Ledger Components
+  transactions.forEach(tx => {
+    if (tx.type === 'income') {
+      totalIncome += tx.amount;
+    } else {
+      totalExpenses += tx.amount;
+      categoryTally[tx.category] = (categoryTally[tx.category] || 0) + tx.amount;
+    }
+
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.style.borderLeft = `4px solid ${CATEGORY_STYLE_MAP[tx.category] || 'var(--text3)'}`;
+    row.addEventListener('dblclick', () => dropTransaction(tx.id));
+
+    row.innerHTML = `
+      <div class="item-meta">
+        <span class="item-title">${esc(tx.desc)}</span>
+        <div>
+          <span class="tag" style="background:${CATEGORY_STYLE_MAP[tx.category]}22; color:${CATEGORY_STYLE_MAP[tx.category]}">${tx.category}</span>
+          <span class="item-subtitle">${tx.date}</span>
+        </div>
+      </div>
+      <div class="item-amount" style="color:${tx.type === 'income' ? 'var(--green)' : 'var(--text)'}">
+        ${tx.type === 'income' ? '+' : '-'}$${tx.amount.toFixed(2)}
+      </div>
+    `;
+    ledger.appendChild(row);
+  });
+
+  // Render Metric Cubes
+  const netCash = totalIncome - totalExpenses;
+  const savingsRate = totalIncome > 0 ? Math.max(0, Math.round((netCash / totalIncome) * 100)) : 0;
+
+  document.getElementById('mIncome').textContent = `$${totalIncome.toFixed(2)}`;
+  document.getElementById('mExpenses').textContent = `$${totalExpenses.toFixed(2)}`;
+  document.getElementById('mNet').textContent = `${netCash >= 0 ? '' : '-'}$${Math.abs(netCash).toFixed(2)}`;
+  document.getElementById('mNet').style.color = netCash >= 0 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('mSavingsRate').textContent = `${savingsRate}%`;
+
+  // Render Dynamic Category Distribution Charts
+  const chartBox = document.getElementById('categoryChart');
+  chartBox.innerHTML = '';
+  
+  if (totalExpenses === 0) {
+    chartBox.innerHTML = '<div style="font-size:12px; color:var(--text3); text-align:center; padding:20px;">Zero outflows detected in dataset scope.</div>';
+  } else {
+    Object.entries(categoryTally).sort((a,b) => b[1] - a[1]).forEach(([cat, val]) => {
+      const pct = Math.round((val / totalExpenses) * 100);
+      const color = CATEGORY_STYLE_MAP[cat] || 'var(--accent)';
+      
+      const chartRow = document.createElement('div');
+      chartRow.className = 'bar-chart-row';
+      chartRow.innerHTML = `
+        <span class="bar-label">${cat}</span>
+        <div class="bar-wrapper">
+          <div class="bar-fill" style="width: ${pct}%; background: ${color}"></div>
+        </div>
+        <span class="bar-val">${pct}%</span>
+      `;
+      chartBox.appendChild(chartRow);
+    });
+  }
+
+  renderGoalTargets();
+  renderLiabilitiesMatrix();
+}
+
+function renderGoalTargets() {
+  const container = document.getElementById('targetsContainer');
+  container.innerHTML = '';
+
+  targets.forEach(tgt => {
+    const pct = Math.min(100, Math.round((tgt.current / tgt.goal) * 100));
+    const card = document.createElement('div');
+    card.className = 'item-row';
+    card.style.flexDirection = 'column';
+    card.style.alignItems = 'stretch';
+    card.addEventListener('dblclick', () => {
+      targets = targets.filter(t => t.id !== tgt.id);
+      renderDashboard();
+      showToast('Allocation objective terminated', 'info');
+    });
+
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:500; margin-bottom:4px;">
+        <span>🎯 ${esc(tgt.name)}</span>
+        <span class="item-amount">${pct}% ($${tgt.current}/$${tgt.goal})</span>
+      </div>
+      <div class="progress-container">
+        <div class="progress-track">
+          <div class="progress-fill-bar" style="width: ${pct}%;"></div>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function renderLiabilitiesMatrix() {
+  const container = document.getElementById('billsContainer');
+  container.innerHTML = '';
+
+  liabilities.forEach(bill => {
+    const card = document.createElement('div');
+    card.className = 'item-row';
+    if (bill.dynamicState) card.style.opacity = '0.5';
+    card.addEventListener('dblclick', () => {
+      liabilities = liabilities.filter(b => b.id !== bill.id);
+      renderDashboard();
+      showToast('Liability parameter cleared', 'info');
+    });
+
+    card.innerHTML = `
+      <div class="item-meta">
+        <span class="item-title" style="${bill.dynamicState ? 'text-decoration: line-through;' : ''}">${esc(bill.name)}</span>
+        <span class="item-subtitle">Settlement due threshold: ${bill.date}</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span class="item-amount" style="color:var(--red)">$${bill.amount.toFixed(2)}</span>
+        <input type="checkbox" ${bill.dynamicState ? 'checked' : ''} onchange="toggleLiabilityState('${bill.id}')" style="accent-color:var(--accent); cursor:pointer;">
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// ─── CONTROL CONTROLLERS & DATA MODAL INTERACTIVE OPS ────────────────────────
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function closeModalOnBg(e, id) {
+  if (e.target.id === id) closeModal(id);
+}
+
+function commitTransaction() {
+  const desc = document.getElementById('txDesc').value.trim();
+  const type = document.getElementById('txType').value;
+  const category = document.getElementById('txCategory').value;
+  const amount = parseFloat(document.getElementById('txAmount').value);
+
+  if (!desc || isNaN(amount) || amount <= 0) {
+    showToast('Invalid operational metrics configured.', 'info');
+    return;
+  }
+
+  transactions.unshift({
+    id: 't_' + Math.random().toString(36).slice(2,9),
+    desc, type, category, amount,
+    date: new Date().toISOString().split('T')[0]
+  });
+
+  closeModal('txModal');
+  renderDashboard();
+  showToast('Transaction successfully parsed and logged.', 'success');
+  
+  // Clear operational form
+  document.getElementById('txDesc').value = '';
+  document.getElementById('txAmount').value = '';
+}
+
+function commitTarget() {
+  const name = document.getElementById('tgtName').value.trim();
+  const goal = parseFloat(document.getElementById('tgtGoal').value);
+  const current = parseFloat(document.getElementById('tgtCurrent').value) || 0;
+
+  if (!name || isNaN(goal) || goal <= 0) {
+    showToast('Goal generation invalid parameters.', 'info');
+    return;
+  }
+
+  targets.push({
+    id: 'g_' + Math.random().toString(36).slice(2,9),
+    name, goal, current
+  });
+
+  closeModal('targetModal');
+  renderDashboard();
+  showToast('Strategic savings metric launched.', 'success');
+  
+  document.getElementById('tgtName').value = '';
+  document.getElementById('tgtGoal').value = '';
+  document.getElementById('tgtCurrent').value = '';
+}
+
+function commitBill() {
+  const name = document.getElementById('billName').value.trim();
+  const amount = parseFloat(document.getElementById('billAmount').value);
+  const date = document.getElementById('billDate').value;
+
+  if (!name || isNaN(amount) || !date) {
+    showToast('Structural debt registration blocked due to formatting.', 'info');
+    return;
+  }
+
+  liabilities.push({
+    id: 'b_' + Math.random().toString(36).slice(2,9),
+    name, amount, date, dynamicState: false
+  });
+
+  closeModal('billModal');
+  renderDashboard();
+  showToast('System overhead billing indexed.', 'success');
+
+  document.getElementById('billName').value = '';
+  document.getElementById('billAmount').value = '';
+  document.getElementById('billDate').value = '';
+}
+
+function dropTransaction(id) {
+  transactions = transactions.filter(t => t.id !== id);
+  renderDashboard();
+  showToast('Ledger historical line dropped.', 'info');
+}
+
+function toggleLiabilityState(id) {
+  const targetBill = liabilities.find(b => b.id === id);
+  if (targetBill) {
+    targetBill.dynamicState = !targetBill.dynamicState;
+    renderDashboard();
+    showToast(targetBill.dynamicState ? 'Liability checked / fulfilled' : 'Liability flagged outstanding', 'success');
+  }
+}
+
+function toggleTheme(checkbox) {
+  const lightActivated = checkbox.checked;
+  document.documentElement.setAttribute('data-theme', lightActivated ? 'light' : 'dark');
+  showToast(lightActivated ? 'Light-spectrum spatial matrix active' : 'Dark space visual alignment active', 'info');
+}
+
+// ─── UTILITIES & NOTIFIER PIPELINES ──────────────────────────────────────────
+function esc(string) {
+  if (!string) return '';
+  return String(string).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showToast(msg, type = 'info') {
+  const wrap = document.getElementById('toastWrap');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `⚙️ <span style="margin-left:6px">${msg}</span>`;
+  wrap.appendChild(toast);
+  
+  requestAnimationFrame(() => toast.classList.add('show'));
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// Initialize Application Engine
+renderDashboard();
+</script>
+</body>
+</html>
