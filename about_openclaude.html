@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About OpenClaude</title>
+    <style>
+        :root {
+            --claude-orange: #ff7b21;
+            --claude-orange-dark: #e56915;
+            --claude-bg: #1e1e1e;
+            --claude-text: #e0e0e0;
+            --claude-card: #2d2d2d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--claude-bg);
+            color: var(--claude-text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--claude-orange), var(--claude-orange-dark));
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            border-radius: 15px;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 30px rgba(229, 105, 21, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(255,255,255,0.1) 0%, transparent 15%),
+                radial-gradient(circle at 80% 80%, rgba(255,255,255,0.1) 0%, transparent 15%);
+            border-radius: 15px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: var(--claude-card);
+            border-radius: 10px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            border-left: 4px solid var(--claude-orange);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(229, 105, 21, 0.3);
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 2rem 0;
+        }
+
+        .feature-item {
+            background: var(--claude-card);
+            border-radius: 10px;
+            padding: 1.5rem;
+            border-left: 3px solid var(--claude-orange);
+        }
+
+        .feature-item h3 {
+            color: var(--claude-orange);
+            margin-bottom: 1rem;
+        }
+
+        .feature-item:hover {
+            border-left: 3px solid #ff9944;
+        }
+
+        .cta-button {
+            display: inline-block;
+            background: linear-gradient(to right, var(--claude-orange), var(--claude-orange-dark));
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: center;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(229, 105, 21, 0.4);
+            margin: 20px 0;
+        }
+
+        .cta-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(229, 105, 21, 0.6);
+        }
+
+        .terminal {
+            background: #000;
+            color: #0f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            margin: 15px 0;
+            position: relative;
+        }
+
+        .terminal::before {
+            content: "> ";
+            color: var(--claude-orange);
+        }
+
+        .highlight {
+            color: var(--claude-orange);
+            font-weight: 600;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            margin-top: 2rem;
+            border-top: 1px solid #444;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 123, 33, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 123, 33, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 123, 33, 0); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>OpenClaude</h1>
+            <p class="subtitle">The Open-Source Coding Agent & CLI</p>
+        </header>
+
+        <div class="card">
+            <h2>What is OpenClaude?</h2>
+            <p>OpenClaude is an interactive agent that helps users with software engineering tasks. It's your AI-powered coding companion that works across local development environments and IDE workflows.</p>
+
+            <div class="terminal">
+                <p><span class="highlight">OpenClaude</span> is available as a CLI in the terminal and can be used across local development environments and IDE workflows.</p>
+            </div>
+
+            <button class="cta-button" onclick="alert('To get started with OpenClaude:\n1. Download from GitHub\n2. Install the CLI\n3. Start coding with AI assistance!')">Get Started with OpenClaude</button>
+        </div>
+
+        <div class="features">
+            <div class="feature-item">
+                <h3>Core Capabilities</h3>
+                <ul>
+                    <li>Solving bugs</li>
+                    <li>Adding new functionality</li>
+                    <li>Refactoring code</li>
+                    <li>Explaining code</li>
+                    <li>Writing and editing files</li>
+                    <li>System administration</li>
+                </ul>
+            </div>
+
+            <div class="feature-item">
+                <h3>Advanced Features</h3>
+                <ul>
+                    <li>Interactive agent assistance</li>
+                    <li>CLI tool integration</li>
+                    <li>Automated code review</li>
+                    <li>Security testing support</li>
+                    <li>Defensive security features</li>
+                    <li>CTF challenge solving</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>How to Use</h2>
+            <p>OpenClaude works as a command-line interface that helps with software engineering tasks:</p>
+            <div class="terminal">
+                <p><span class="highlight">openclaude</span> --help</p>
+                <p>openclaude init</p>
+                <p>openclaude run task "fix the authentication bug"</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Security & Ethics</h2>
+            <p>OpenClaude is designed to assist with:</p>
+            <ul>
+                <li>Authorized security testing</li>
+                <li>Defensive security</li>
+                <li>CTF challenges</li>
+                <li>Educational contexts</li>
+            </ul>
+            <p style="margin-top: 15px;">OpenClaude will refuse requests for:</p>
+                <ul>
+                    <li>Destructive techniques</li>
+                    <li>DoS attacks</li>
+                    <li>Mass targeting</li>
+                    <li>Supply chain compromise</li>
+                    <li>Detection evasion for malicious purposes</li>
+                </ul>
+        </div>
+
+        <footer>
+            <p>OpenClaude - Open-source coding agent and CLI</p>
+            <p>Version: 2026.5.16</p>
+        </footer>
+    </div>
+
+    <script>
+        // Add some interactivity
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add hover effects to cards
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => {
+                card.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-5px)';
+                });
+                card.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0)';
+                });
+            });
+
+            // Add pulse animation to header
+            const header = document.querySelector('header');
+            header.classList.add('pulse');
+        });
+    </script>
+</body>
+</html>
